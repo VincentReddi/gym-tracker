@@ -27,11 +27,44 @@ In [`../src/coach.js`](../src/coach.js) oben `AI_ENDPOINT` auf die Proxy-URL set
 export const AI_ENDPOINT = 'https://DEIN-PROJEKT.deno.net';
 ```
 
+**Zwei Stellen nicht vergessen**, sonst blockt entweder der Browser oder der Proxy:
+
+1. In [`deno-deploy.js`](deno-deploy.js) `ALLOWED_ORIGINS` auf deine eigene Seite setzen
+   (z. B. `https://deinname.github.io`) — sonst antwortet der Proxy mit `403`.
+2. In [`../index.html`](../index.html) deine Proxy-URL in der `connect-src`-Direktive der
+   CSP ergänzen — sonst blockt der Browser die Anfrage, bevor sie rausgeht.
+
 Fertig – ab Sonntag (bei ≥ 2 Trainings) erscheint die Analyse.
 
+## Wie der Proxy sich schützt
+
+Ein öffentlicher Endpoint einer statischen Seite kann sich nicht wirklich authentisieren:
+Die Seite kann kein Geheimnis halten, und der `Origin`-Header ist nur im Browser verbindlich —
+jedes Skript kann ihn frei setzen. Der Proxy macht Missbrauch deshalb **teuer statt unmöglich**:
+
+| Maßnahme | Wogegen |
+|---|---|
+| strikter Origin-Check (fehlender `Origin` = 403) | Aufrufe per `curl` / Skript |
+| Rate-Limit pro IP + globale Obergrenze pro Stunde | Dauerfeuer auf deine Rechnung |
+| Größengrenze für den Request-Body (16 KB) | aufgeblähte Prompts |
+| strikte Schema-Validierung der Trainingsdaten | Nutzung als offenes Claude-Relay: Freitext kommt nicht durch, es wird nur die erwartete Struktur übernommen |
+| keine Upstream-Fehlerdetails nach außen | Rückschlüsse auf Konto/Key |
+
+Alle Grenzwerte stehen oben in `deno-deploy.js` als Konstanten und lassen sich anpassen.
+
+> **Die letzte Verteidigungslinie ist das Spend-Limit** aus Schritt 1.3. Das Rate-Limit liegt
+> im Arbeitsspeicher, und Deno Deploy startet Isolates pro Region und beendet sie wieder —
+> es ist eine Kostenbremse, kein exakter globaler Zähler. Setz das Spend-Limit.
+
+### Läuft der Proxy?
+
+Einen `debug`-Endpoint gibt es bewusst nicht — er hätte Informationen über den Key
+preisgegeben. Ob der Key ankommt, steht stattdessen im **Log** deines Deno-Deploy-Projekts
+(Dashboard → dein Projekt → *Logs*): Fehlt die Environment Variable, erscheint dort
+`ANTHROPIC_API_KEY fehlt oder ist leer`, und der Aufrufer bekommt nur ein neutrales
+`not_configured` zurück.
+
 ## Nützliches
-- **Debug-Check:** ein `POST {"debug":true}` an die URL zeigt gefahrlos, ob der Key ankommt
-  (Länge/Präfix), ohne den Key preiszugeben.
 - **Modell/Kosten:** in `deno-deploy.js` die Konstante `MODEL` ändern (z. B. `claude-sonnet-5`
   oder `claude-haiku-4-5` für günstiger).
 - **Ton/Aufbau der Analyse:** den `SYSTEM_PROMPT` in `deno-deploy.js` anpassen.

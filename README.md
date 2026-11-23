@@ -49,7 +49,7 @@ Läuft komplett im Browser, ohne Build-Schritt, offline-fähig, und synchronisie
 - **Vanilla JavaScript** (ES-Module, kein Framework, kein Bundler)
 - **[Chart.js](https://www.chartjs.org/)** (selbst gehostet, offline-fähig)
 - **localStorage** als Cache · **GitHub Gists** als Sync-Backend
-- **Web Crypto** (SHA-256) fürs Login · **Service Worker** + **Web App Manifest** für PWA/Offline
+- **Service Worker** + **Web App Manifest** für PWA/Offline · **CSP** ohne Inline-Scripts
 - **KI-Coach** über einen kleinen **Deno-Deploy-Proxy** (hält den API-Key server-seitig)
 - Deployment über **GitHub Pages** (GitHub Actions)
 
@@ -66,7 +66,7 @@ gym-tracker/
 │   ├── main.js                # Einstiegspunkt: Event-Verdrahtung + Navigation
 │   ├── state.js               # Zustand, localStorage, Merge & Tombstones
 │   ├── sync.js                # Gist-Sync: Pull → Merge → entprellter Push
-│   ├── auth.js                # Login (SHA-256, kein Klartext)
+│   ├── auth.js                # Profilwahl + Token-Verwaltung (kein Passwort, siehe SECURITY.md)
 │   ├── coach.js               # KI-Wochenanalyse (Frontend)
 │   ├── whatsnew.js · utils.js
 │   └── views/                 # dashboard · exercises · log · history · progress
@@ -96,11 +96,33 @@ Komplette Schritt-für-Schritt-Anleitung: **[`worker/README.md`](worker/README.m
 
 ## 🔐 Sicherheit (ehrlich)
 
-Dies ist eine **statische Seite ohne eigenen Server**. Das Login ist deshalb eine Komfort-Hürde,
-kein echter Zugriffsschutz: Es liegen **keine Klartext-Passwörter** im Code (nur SHA-256-Hashes),
-aber ein clientseitiges Login lässt sich technisch immer umgehen. Was die Daten tatsächlich
-schützt, ist der private **GitHub-Token**; der KI-Key liegt server-seitig im Proxy. Für echte
-Mehrbenutzer-Authentifizierung bräuchte es ein Backend.
+Dies ist eine **statische Seite ohne eigenen Server**. Darum gibt es bewusst **kein
+Passwort-Login**: Eine Prüfung im Browser lässt sich in den DevTools immer umgehen — sie wäre
+Dekoration, würde aber Passwort-Hashes im öffentlichen Quelltext erfordern, und die sind
+offline knackbar. Lieber ehrlich ohne als scheinbar mit.
+
+Was tatsächlich schützt:
+
+- **Deine Daten** – der private **GitHub-Token**. Ohne ihn lädt und speichert die App nichts
+  Remotes. Nutze einen *Fine-grained Token* mit ausschließlich `Gists: Read and write`.
+  Er bleibt im `localStorage` deines Geräts und lässt sich dort jederzeit wieder löschen.
+- **Dein API-Key** – liegt ausschließlich als Environment Variable beim Proxy-Hoster und
+  erreicht den Browser nie. Der Proxy selbst ist gegen Missbrauch gehärtet (strikter
+  Origin-Check, Rate-Limit, Schema-Validierung) — die letzte Kostenbremse bleibt dein
+  **Spend-Limit** bei Anthropic.
+- **Gegen eingeschleusten Code** – eine **CSP** ohne Inline-Scripts; `connect-src` erlaubt nur
+  GitHub und den eigenen Proxy, der Token kann also nicht abfließen.
+
+Details, Grenzen und wie man eine Lücke meldet: **[SECURITY.md](SECURITY.md)**.
+
+> Für echte Mehrbenutzer-Authentifizierung bräuchte es ein Backend. Das ist bewusst nicht
+> Teil dieses Projekts.
+
+## 🤝 Mitmachen
+
+Issues und Pull Requests sind willkommen — siehe **[CONTRIBUTING.md](CONTRIBUTING.md)**.
+Sicherheitsprobleme bitte **nicht** als Issue, sondern über
+[Security Advisories](https://github.com/VincentReddi/gym-tracker/security/advisories/new).
 
 ## 📄 Lizenz
 

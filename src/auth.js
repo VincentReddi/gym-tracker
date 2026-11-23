@@ -1,69 +1,71 @@
-// Login / Aktivierung / Logout.
+// Profil-Auswahl, Token-Verwaltung, Logout.
 //
-// Sicherheit (ehrlich eingeordnet): Dies ist eine statische Seite ohne Server,
-// ein clientseitiges Login lässt sich technisch immer umgehen. Was die Daten
-// tatsächlich schützt, ist der GitHub-Token. Deshalb liegen hier KEINE
-// Klartext-Passwörter mehr, sondern nur SHA-256-Hashes – so leakt der
-// Quelltext die Passwörter nicht mehr. Für echten Schutz bräuchte es ein Backend.
+// Sicherheit (ehrlich eingeordnet):
+// Dies ist eine statische Seite ohne eigenen Server. Jede Prüfung würde im
+// Browser des Besuchers laufen, also in Code, den er lesen und verändern kann.
+// Ein clientseitiges Passwort wäre deshalb nur Deko – und ein veröffentlichter
+// Passwort-Hash wäre sogar ein echtes Risiko (offline knackbar). Es gibt hier
+// darum bewusst KEIN Passwort und KEINE Hashes im Quelltext.
 //
-// Hash-Schema:  sha256("gymtracker:" + user + ":" + passwort)
-// Aktivierung:  sha256("gymtracker:activation:" + user + ":" + code)
+// Was die Daten tatsächlich schützt, ist der GitHub-Token: ohne ihn lädt und
+// speichert die App nichts Remotes (siehe sync.js). Der Token liegt nur im
+// localStorage des jeweiligen Geräts und kommt nie ins Repository.
+// Für echte Mehrbenutzer-Authentifizierung bräuchte es ein Backend.
 
 import { state, KEYS, loadLocalForUser } from './state.js';
 import { cancelPendingSync } from './sync.js';
 import { cap } from './utils.js';
 
-const USERS = {
-  vincent: {
-    hash: '9751dfe99ce5739dab320609b9d0b4ec303490f98ec0c26af06d07d7a6b59c83',
-    file: 'gym_tracker_data.json',
-  },
-  sophia: {
-    hash: 'd35d622569fe98849239b66fc09b7546194c716153911bc127e619166c786309',
-    file: 'gym_tracker_sophia.json',
-  },
-  celina: {
-    hash: 'a3ee9c7d98d1543bc7552a00797050aef462fd8d72fcfa38e005a466c73a94d0',
-    file: 'gym_tracker_celina.json',
-  },
-  wolfgang: {
-    hash: '962e19c01a5bc41d3ed4a901825046c2219b58eb040c35d492f0cea4541b8cc6',
-    file: 'gym_tracker_wolfgang2.json',
-  },
+// --- Profile ------------------------------------------------------------
+// Ein Profil = ein Gist-Dateiname. Wer das Projekt selbst betreibt, passt
+// diese Liste an (und die <option>-Einträge in index.html).
+//
+// `file` ist frei wählbar; die hier eingetragenen Namen sind historisch
+// gewachsen und stehen nur so drin, damit bereits bestehende Gists
+// weiterhin gefunden werden.
+const PROFILES = {
+  vincent: 'gym_tracker_data.json',
+  sophia: 'gym_tracker_sophia.json',
+  celina: 'gym_tracker_celina.json',
+  wolfgang: 'gym_tracker_wolfgang2.json',
 };
 
-const ACTIVATION = {
-  wolfgang: '5a65f9d78e0abf8d85036fa44a716251b6b3459d54c05ecd8a521b6c08a1b0b3',
-};
+const DEFAULT_PROFILE = 'vincent';
 
-let pendingUser = null;
-let onLoggedIn = null; // Callback(user) – wird nach erfolgreichem Login gefeuert
+function gistFileFor(profile) {
+  return PROFILES[profile] || `gym_tracker_${profile}.json`;
+}
+
+/**
+ * Anzeigename eines Profils. Einzige Quelle ist die <option>-Beschriftung in
+ * index.html – so steht der Name genau an einer Stelle und taucht nicht
+ * zusaetzlich hier im Code auf. Wer eigene Namen moechte, aendert dort die
+ * <option>-Texte; der Header uebernimmt sie automatisch.
+ */
+function labelFor(profile) {
+  const opt = document.querySelector(`#login-user option[value="${profile}"]`);
+  const text = opt && opt.textContent.trim();
+  return text || cap(profile);
+}
+
+function isKnownProfile(profile) {
+  return Object.prototype.hasOwnProperty.call(PROFILES, profile);
+}
+
+let onLoggedIn = null; // Callback(profile) – nach dem Betreten der App
 
 export function initAuth(cb) {
   onLoggedIn = cb;
 }
 
-/** SHA-256 als Hex-String über die UTF-8-Bytes (Web Crypto, benötigt HTTPS/localhost). */
-export async function sha256Hex(str) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-export function needsActivation(user) {
-  if (!ACTIVATION[user]) return false;
-  return localStorage.getItem(KEYS.activated(user)) !== 'yes';
-}
-
-// --- Login-Screen UI ---
+// --- Start-Screen UI ----------------------------------------------------
 export function showLogin() {
   document.getElementById('login-screen').style.display = 'flex';
-  document.getElementById('login-error').style.display = 'none';
-  document.getElementById('login-pw').value = '';
   document.getElementById('login-token').value = '';
+  const hasToken = !!localStorage.getItem(KEYS.token);
   // Token-Feld nur zeigen, solange noch kein Token gespeichert ist.
-  document.getElementById('token-field-wrap').style.display = localStorage.getItem(KEYS.token)
-    ? 'none'
-    : 'block';
+  document.getElementById('token-field-wrap').style.display = hasToken ? 'none' : 'block';
+  document.getElementById('btn-forget-token').style.display = hasToken ? 'block' : 'none';
 }
 
 export function hideLogin() {
@@ -71,68 +73,46 @@ export function hideLogin() {
 }
 
 export function resetGistId() {
-  const user = document.getElementById('login-user').value;
-  localStorage.removeItem(KEYS.gist(user));
-  alert('Gist ID für ' + user + ' zurückgesetzt. Beim nächsten Speichern wird ein neuer erstellt.');
+  const profile = document.getElementById('login-user').value;
+  localStorage.removeItem(KEYS.gist(profile));
+  alert(
+    'Gist-ID für ' + labelFor(profile) + ' zurückgesetzt. Beim nächsten Speichern wird neu gesucht bzw. ein neuer Gist erstellt.'
+  );
 }
 
-// --- Aktivierungs-Screen UI ---
-export function showActivation(user) {
-  pendingUser = user;
-  document.getElementById('activation-input').value = '';
-  document.getElementById('activation-error').style.display = 'none';
-  document.getElementById('activation-ok').style.display = 'none';
-  document.getElementById('activation-screen').style.display = 'flex';
-}
-
-export async function checkActivation() {
-  const raw = document.getElementById('activation-input').value.trim().toUpperCase().replace(/-/g, '');
-  const hash = await sha256Hex('gymtracker:activation:' + pendingUser + ':' + raw);
-  if (hash !== ACTIVATION[pendingUser]) {
-    document.getElementById('activation-error').style.display = 'block';
-    document.getElementById('activation-ok').style.display = 'none';
+/** Token von diesem Gerät entfernen (z.B. geteiltes/fremdes Gerät). */
+export function forgetToken() {
+  if (!confirm('GitHub-Token von diesem Gerät entfernen? Ohne Token wird nicht mehr synchronisiert.')) {
     return;
   }
-  localStorage.setItem(KEYS.activated(pendingUser), 'yes');
-  document.getElementById('activation-error').style.display = 'none';
-  document.getElementById('activation-ok').style.display = 'block';
-  setTimeout(() => {
-    document.getElementById('activation-screen').style.display = 'none';
-    finishLogin(pendingUser);
-  }, 900);
+  cancelPendingSync();
+  localStorage.removeItem(KEYS.token);
+  state.token = '';
+  showLogin();
 }
 
-// --- Login-Ablauf ---
-export async function doLogin() {
-  const user = document.getElementById('login-user').value;
-  const pw = document.getElementById('login-pw').value;
+// --- App betreten -------------------------------------------------------
+export function enterApp() {
+  const profile = document.getElementById('login-user').value;
   const tokenInput = document.getElementById('login-token').value.trim();
-  const hash = await sha256Hex('gymtracker:' + user + ':' + pw);
-  if (hash !== USERS[user].hash) {
-    document.getElementById('login-error').style.display = 'block';
-    return;
-  }
+
   if (tokenInput) {
     localStorage.setItem(KEYS.token, tokenInput);
     state.token = tokenInput;
   }
-  if (needsActivation(user)) {
-    hideLogin();
-    showActivation(user);
-    return;
-  }
-  finishLogin(user);
+  finishLogin(profile);
 }
 
-export function finishLogin(user) {
-  state.currentUser = user;
-  localStorage.setItem(KEYS.currentUser, user);
-  state.gistFilename = USERS[user].file;
-  state.gistId = localStorage.getItem(KEYS.gist(user)) || null;
-  document.getElementById('header-user').textContent = cap(user);
+export function finishLogin(profile) {
+  const name = isKnownProfile(profile) ? profile : DEFAULT_PROFILE;
+  state.currentUser = name;
+  localStorage.setItem(KEYS.currentUser, name);
+  state.gistFilename = gistFileFor(name);
+  state.gistId = localStorage.getItem(KEYS.gist(name)) || null;
+  document.getElementById('header-user').textContent = labelFor(name);
   hideLogin();
-  loadLocalForUser(user);
-  if (onLoggedIn) onLoggedIn(user);
+  loadLocalForUser(name);
+  if (onLoggedIn) onLoggedIn(name);
 }
 
 export function doLogout() {
@@ -145,18 +125,14 @@ export function doLogout() {
 }
 
 /**
- * Startzustand herstellen: nicht eingeloggt -> Login; Aktivierung nötig ->
- * Aktivierung; sonst Session fortsetzen (kein erneutes Passwort nötig).
+ * Startzustand herstellen: kein gewähltes Profil -> Start-Screen,
+ * sonst die bestehende Session direkt fortsetzen.
  */
 export function bootSession() {
-  const user = localStorage.getItem(KEYS.currentUser);
-  if (!user) {
+  const profile = localStorage.getItem(KEYS.currentUser);
+  if (!profile || !isKnownProfile(profile)) {
     showLogin();
     return;
   }
-  if (needsActivation(user)) {
-    showActivation(user);
-    return;
-  }
-  finishLogin(user);
+  finishLogin(profile);
 }

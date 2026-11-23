@@ -2,6 +2,28 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8" />
+
+<!-- Content-Security-Policy: begrenzt, was die Seite laden und wohin sie
+     sprechen darf. Wichtigster Effekt hier: eingeschleustes Script kann den
+     GitHub-Token nicht an eine fremde Domain schicken (connect-src).
+     Wer das Projekt forkt und einen eigenen KI-Proxy nutzt, muss dessen
+     URL unten in connect-src ergaenzen - sonst blockt der Browser sie.
+     'unsafe-inline' steht nur bei style-src, weil das Markup inline
+     style-Attribute nutzt; fuer Scripts ist es bewusst NICHT gesetzt. -->
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self';
+  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+  font-src 'self' https://fonts.gstatic.com;
+  img-src 'self' data:;
+  connect-src 'self' https://api.github.com https://sunny-coyote-9490.vincentreddi.deno.net;
+  manifest-src 'self';
+  worker-src 'self';
+  object-src 'none';
+  base-uri 'self';
+  form-action 'none'
+" />
+<meta name="referrer" content="no-referrer" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Gym Tracker</title>
 
@@ -215,41 +237,27 @@
 <div id="login-screen" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:300;align-items:center;justify-content:center;flex-direction:column;">
   <h1 style="font-family:'Syne',sans-serif;font-size:28px;font-weight:700;margin-bottom:2rem;">GYM<span style="color:var(--accent);">TRACKER</span></h1>
   <div style="background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:2rem;width:100%;max-width:360px;margin:1rem;">
-    <div style="font-size:15px;font-weight:600;font-family:'Syne',sans-serif;margin-bottom:1.25rem;">Anmelden</div>
-    <label>Nutzer</label>
+    <div style="font-size:15px;font-weight:600;font-family:'Syne',sans-serif;margin-bottom:1.25rem;">Profil wählen</div>
+    <label>Profil</label>
     <select id="login-user" style="margin-bottom:12px;">
-      <option value="vincent">Vincent</option>
-      <option value="sophia">Sophia</option>
-      <option value="celina">Celina</option>
-      <option value="wolfgang">Wolfgang</option>
+      <option value="vincent">Profil 1</option>
+      <option value="sophia">Profil 2</option>
+      <option value="celina">Profil 3</option>
+      <option value="wolfgang">Profil 4</option>
     </select>
-    <label>Passwort</label>
-    <input type="password" id="login-pw" placeholder="Passwort..." style="margin-bottom:12px;" />
     <div id="token-field-wrap" style="margin-bottom:1rem;">
       <label>GitHub Token</label>
-      <input type="password" id="login-token" placeholder="ghp_..." />
+      <input type="password" id="login-token" placeholder="github_pat_..." autocomplete="off" spellcheck="false" />
+      <div style="font-size:11px;color:var(--text3);line-height:1.5;margin-top:6px;">
+        Fine-grained Token mit <b>ausschließlich</b> der Berechtigung „Gists: Read&nbsp;and&nbsp;write“.
+        Bleibt nur auf diesem Gerät. Ohne Token läuft die App rein lokal.
+      </div>
     </div>
-    <button id="btn-login" style="width:100%;padding:10px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#0d0d0d;font-weight:600;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;">Einloggen</button>
+    <button id="btn-login" style="width:100%;padding:10px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#0d0d0d;font-weight:600;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;">App öffnen</button>
     <button id="btn-reset-gist" style="width:100%;padding:8px;margin-top:8px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:transparent;color:var(--text3);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;">Gist zurücksetzen</button>
-    <div id="login-error" style="color:var(--danger);font-size:13px;margin-top:8px;display:none;">Falsches Passwort.</div>
+    <button id="btn-forget-token" style="display:none;width:100%;padding:8px;margin-top:8px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:transparent;color:var(--text3);font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;">Token von diesem Gerät entfernen</button>
     <div style="height:1px;background:var(--border);margin:1.1rem 0 0.9rem;"></div>
     <button id="btn-demo" style="width:100%;padding:10px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:transparent;color:var(--text);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;">🔍 Live-Demo ansehen (ohne Login)</button>
-  </div>
-</div>
-
-<!-- AKTIVIERUNGS SCREEN -->
-<div id="activation-screen" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:400;align-items:center;justify-content:center;flex-direction:column;">
-  <h1 style="font-family:'Syne',sans-serif;font-size:28px;font-weight:700;margin-bottom:2rem;">GYM<span style="color:var(--accent);">TRACKER</span></h1>
-  <div style="background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:2rem;width:100%;max-width:380px;margin:1rem;">
-    <div style="font-size:15px;font-weight:600;font-family:'Syne',sans-serif;margin-bottom:8px;">Lizenz aktivieren</div>
-    <div style="font-size:13px;color:var(--text2);margin-bottom:1.25rem;line-height:1.6;">
-      Bitte gib deinen Aktivierungscode ein, um GYMTRACKER dauerhaft freizuschalten.
-    </div>
-    <label>Aktivierungscode</label>
-    <input type="text" id="activation-input" placeholder="XXXX-XXXX" maxlength="9" style="margin-bottom:1rem;text-transform:uppercase;letter-spacing:2px;font-family:monospace;" />
-    <button id="btn-activate" style="width:100%;padding:10px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#0d0d0d;font-weight:600;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;">Aktivieren</button>
-    <div id="activation-error" style="color:var(--danger);font-size:13px;margin-top:8px;display:none;">Ungültiger Code.</div>
-    <div id="activation-ok" style="color:var(--success);font-size:13px;margin-top:8px;display:none;">Lizenz aktiviert - Lifetime Zugang.</div>
   </div>
 </div>
 
@@ -280,14 +288,8 @@
 <div id="hm-tooltip"></div>
 <div class="toast" id="toast"></div>
 
-<script>
-  // Service Worker registrieren (PWA / Offline)
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').catch(function () {});
-    });
-  }
-</script>
+<!-- Keine Inline-Scripts: die Service-Worker-Registrierung passiert in main.js,
+     damit die CSP oben ohne script-src 'unsafe-inline' auskommt. -->
 <script type="module" src="src/main.js"></script>
 </body>
 </html>

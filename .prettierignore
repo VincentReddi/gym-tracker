@@ -1,0 +1,6 @@
+# Minifizierte Fremd-Bibliothek: niemals umformatieren.
+vendor/
+
+# Binaerdateien / Assets
+docs/screenshots/
+icons/

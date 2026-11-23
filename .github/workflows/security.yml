@@ -1,0 +1,33 @@
+# Sucht in jedem Push und PR nach versehentlich committeten Secrets
+# (API-Keys, Tokens, private Schluessel) – auch in der Git-History.
+name: Security
+
+on:
+  push:
+    branches: ['main']
+  pull_request:
+  schedule:
+    # Woechentlich, damit neu bekannt gewordene Muster auch alte Commits treffen.
+    - cron: '27 5 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Secret-Scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (volle History)
+        uses: actions/checkout@v4
+        with:
+          # gitleaks soll nicht nur den letzten Commit sehen.
+          fetch-depth: 0
+
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Hinweis: gitleaks-action ist fuer oeffentliche und private
+          # Personal-Repos kostenlos. Nur Organisations-Repos brauchen
+          # zusaetzlich ein GITLEAKS_LICENSE-Secret.

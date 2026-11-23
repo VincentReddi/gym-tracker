@@ -21,3 +21,17 @@ dist/
 
 # Lokales Dev-Tooling (Preview-Server)
 .claude/
+
+# Secrets – nichts davon gehoert jemals ins Repository.
+# Der Anthropic-API-Key lebt ausschliesslich als Environment Variable beim
+# Proxy-Hoster (Deno Deploy), der GitHub-Token nur im localStorage des Geraets.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+credentials.json
+.netrc

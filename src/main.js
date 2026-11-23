@@ -3,7 +3,7 @@
 
 import { state } from './state.js';
 import { initSync, syncNow } from './sync.js';
-import { initAuth, bootSession, doLogin, doLogout, checkActivation, resetGistId } from './auth.js';
+import { initAuth, bootSession, enterApp, doLogout, resetGistId, forgetToken } from './auth.js';
 import { renderDashboard, renderHeatmap, setDashMode, renderDashChart } from './views/dashboard.js';
 import { addExercise, deleteExercise, renderExercises } from './views/exercises.js';
 import {
@@ -154,29 +154,34 @@ function wireEvents() {
     if (btn) switchTab(btn.dataset.tab);
   });
 
-  // --- Login ---
-  document.getElementById('btn-login').addEventListener('click', doLogin);
-  document.getElementById('login-pw').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') doLogin();
+  // --- Start-Screen / Profil ---
+  document.getElementById('btn-login').addEventListener('click', enterApp);
+  document.getElementById('login-token').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') enterApp();
   });
   document.getElementById('btn-reset-gist').addEventListener('click', resetGistId);
+  document.getElementById('btn-forget-token').addEventListener('click', forgetToken);
   document.getElementById('btn-demo').addEventListener('click', startDemo);
   document.getElementById('btn-demo-exit').addEventListener('click', exitDemo);
   document.getElementById('btn-demo-intro-ok').addEventListener('click', () => {
     document.getElementById('demo-intro').style.display = 'none';
   });
 
-  // --- Aktivierung ---
-  document.getElementById('btn-activate').addEventListener('click', checkActivation);
-  document.getElementById('activation-input').addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') checkActivation();
-  });
-
   // --- Was ist neu ---
   document.getElementById('btn-whatsnew-close').addEventListener('click', dismissWhatsNew);
 }
 
+// Service Worker registrieren (PWA / Offline). Liegt hier statt als
+// Inline-Script in index.html, damit die CSP ohne 'unsafe-inline' auskommt.
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
 function boot() {
+  registerServiceWorker();
   initSync(refreshAfterSync);
   initAuth(afterLogin);
   wireEvents();
