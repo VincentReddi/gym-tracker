@@ -2,7 +2,9 @@
 // Die eigentliche KI läuft über den Cloudflare Worker (siehe worker/README.md),
 // damit der API-Key nie in den Browser gelangt.
 
-import { activeWorkouts, exerciseById, isLegacy, state } from './state.js';
+import { activeWorkouts, exerciseById, isLegacy, setCoachResult, state } from './state.js';
+import { pull, save } from './sync.js';
+import { MUSCLES, setsByMuscle } from './muscles.js';
 import { localDS, deDate, escapeHtml } from './utils.js';
 
 // >>> Nach dem Deploy des Workers hier die URL eintragen: <<<
@@ -72,7 +74,15 @@ export function buildSummary(date = new Date()) {
   const prevDate = new Date(date);
   prevDate.setDate(prevDate.getDate() - 7);
 
+  // Sätze pro Muskel dieser Woche (alle Trainings – Sätze hängen nicht an
+  // den Geräten). Alle Muskeln mit 0, damit die KI sieht, was fehlte.
+  const { sets } = setsByMuscle(all, exerciseById);
+  const muskel_saetze = {};
+  for (const [key, m] of Object.entries(MUSCLES)) muskel_saetze[m.label] = Math.round((sets[key] || 0) * 2) / 2;
+
   return {
+    ziel: state.settings.goal || '',
+    muskel_saetze,
     trainingstage: weekTrainingDays(date),
     gesamtvolumen_kg: total(wk),
     vorwoche_volumen_kg: total(
@@ -90,24 +100,47 @@ export function buildSummary(date = new Date()) {
   };
 }
 
-// --- Cache pro Nutzer + Woche (lokal; spart Kosten, keine Doppel-Generierung) ---
-function cacheKey(date = new Date()) {
-  return `gym_analysis_${state.currentUser}_${weekKey(date)}`;
+// --- Eine Analyse pro Woche --------------------------------------------------
+// Die Analyse liegt in state.settings.coach und damit im Gist: Sie erscheint
+// auf allen Geräten, und ist sie für diese Woche da, gibt es keine zweite.
+// Das ist eine Sperre in der App, kein Schutz gegen Missbrauch – dafür sorgen
+// Sonntags-Sperre und Rate-Limit im Proxy.
+
+// Ältere Versionen speicherten die Analyse nur lokal unter diesem Schlüssel.
+const legacyKey = (date) => `gym_analysis_${state.currentUser}_${weekKey(date)}`;
+
+/** Einmalig: lokal gespeicherte Analyse dieser Woche in den Sync übernehmen. */
+function adoptLegacyAnalysis(date) {
+  const week = weekKey(date);
+  if (state.settings.coach && state.settings.coach.week === week) return;
+  let text = null;
+  try {
+    text = localStorage.getItem(legacyKey(date));
+  } catch (e) {
+    return;
+  }
+  if (!text) return;
+  setCoachResult(week, text);
+  try {
+    localStorage.removeItem(legacyKey(date));
+  } catch (e) {
+    /* egal */
+  }
+  save();
 }
+
 export function getCachedAnalysis(date = new Date()) {
   if (state.demo) return state.demoAnalysis;
-  try {
-    return localStorage.getItem(cacheKey(date));
-  } catch (e) {
-    return null;
-  }
+  adoptLegacyAnalysis(date);
+  const c = state.settings.coach;
+  return c && c.week === weekKey(date) ? c.text : null;
 }
-function setCachedAnalysis(text, date = new Date()) {
-  try {
-    localStorage.setItem(cacheKey(date), text);
-  } catch (e) {
-    /* Speicher voll / privat – ignorieren */
-  }
+
+/** Sonntag der übernächsten Woche-Grenze: wann es die nächste Analyse gibt. */
+function nextAnalysisDay(date = new Date()) {
+  const d = mondayOf(date);
+  d.setDate(d.getDate() + 13);
+  return localDS(d);
 }
 
 export async function requestAnalysis(date = new Date()) {
@@ -118,10 +151,20 @@ export async function requestAnalysis(date = new Date()) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ summary: buildSummary(date) }),
   });
-  if (!res.ok) throw new Error('request-failed');
+  if (!res.ok) {
+    let code = 'request-failed';
+    try {
+      const j = await res.json();
+      if (j && typeof j.error === 'string') code = j.error;
+    } catch (e) {
+      /* kein JSON */
+    }
+    throw new Error(code);
+  }
   const data = await res.json();
   if (!data.text) throw new Error('empty');
-  setCachedAnalysis(data.text, date);
+  setCoachResult(weekKey(date), data.text);
+  save();
   return data.text;
 }
 
@@ -140,22 +183,37 @@ function analysisHtml(text) {
 }
 
 // --- Vollansicht (Coach-Tab) ---
+/** Ziel-Bereich über der Analyse: zeigen und ändern. */
+export function renderCoachGoal() {
+  const el = document.getElementById('coach-goal');
+  if (!el) return;
+  const g = state.settings.goal;
+  el.innerHTML = g
+    ? `<div><div class="cg-label">🎯 Dein Ziel</div>${escapeHtml(g)}</div>
+       <button class="btn" data-action="edit-goal">Ändern</button>`
+    : `<div><div class="cg-label">🎯 Dein Ziel</div><span style="color:var(--text2);">Noch keins festgelegt – mit Ziel wird die Analyse persönlicher.</span></div>
+       <button class="btn btn-primary" data-action="edit-goal">Festlegen</button>`;
+}
+
 export function renderCoach() {
   const el = document.getElementById('coach-content');
   if (!el) return;
+  renderCoachGoal();
   const st = coachStatus();
 
   if (st.kind === 'ready') {
     el.innerHTML = `
       <div class="coach-analysis">${analysisHtml(st.cached)}</div>
-      <div class="coach-meta">Analyse der Woche ab ${weekKey()}</div>
-      <button class="btn" data-action="coach-generate" style="margin-top:14px;">Neu analysieren</button>`;
+      <div class="coach-meta">Analyse der Woche ab ${deDate(weekKey())} · die nächste gibt's am Sonntag, ${deDate(
+        nextAnalysisDay()
+      )}</div>`;
     return;
   }
   if (st.kind === 'can-generate') {
     el.innerHTML = AI_ENDPOINT
       ? `<div class="empty" style="padding:1.5rem 0 1rem;">Starke Woche mit ${st.days} Trainings! 💪<br>Hol dir deine persönliche KI-Analyse.</div>
-         <button class="btn btn-primary" data-action="coach-generate">🤖 Wochen-Analyse erstellen</button>`
+         <button class="btn btn-primary" data-action="coach-generate">🤖 Wochen-Analyse erstellen</button>
+         <div class="coach-note">Die Analyse gibt's einmal pro Woche – trag vorher alle Trainings dieser Woche ein.</div>`
       : notConfiguredHtml();
     return;
   }
@@ -172,20 +230,44 @@ function notConfiguredHtml() {
     <span style="font-size:12px;color:var(--text3);">Siehe <code>worker/README.md</code>, dann <code>AI_ENDPOINT</code> in <code>src/coach.js</code> setzen.</span></div>`;
 }
 
+function errorText(code) {
+  if (code === 'only_sunday') return 'Die Analyse gibt es nur sonntags.';
+  if (code === 'rate_limited') return 'Gerade laufen zu viele Anfragen. Versuch es in ein paar Minuten nochmal.';
+  return 'Analyse konnte nicht geladen werden. Versuch es gleich nochmal.';
+}
+
+let generating = false;
+
 export async function generateAnalysis() {
   const el = document.getElementById('coach-content');
-  if (!el) return;
+  if (!el || generating) return;
   if (!AI_ENDPOINT) {
     el.innerHTML = notConfiguredHtml();
     return;
   }
+  if (
+    !confirm(
+      'Die KI-Analyse gibt es einmal pro Woche.\n\nHast du alle Trainings dieser Woche eingetragen?'
+    )
+  ) {
+    return;
+  }
+  generating = true;
   el.innerHTML = '<div class="empty">Analysiere deine Woche… 🤖</div>';
   try {
-    await requestAnalysis();
+    // Vielleicht hat ein anderes Gerät die Analyse dieser Woche schon erstellt.
+    if (state.token) await pull().catch(() => false);
+    if (!getCachedAnalysis()) await requestAnalysis();
   } catch (e) {
-    el.innerHTML = `<div class="coach-error">Analyse konnte nicht geladen werden. Versuch es gleich nochmal.</div>
-      <button class="btn" data-action="coach-generate" style="margin-top:12px;">Erneut versuchen</button>`;
+    const code = e && e.message;
+    el.innerHTML = `<div class="coach-error">${errorText(code)}</div>${
+      code === 'only_sunday'
+        ? ''
+        : '<button class="btn" data-action="coach-generate" style="margin-top:12px;">Erneut versuchen</button>'
+    }`;
     return;
+  } finally {
+    generating = false;
   }
   renderCoach();
   renderCoachCard();

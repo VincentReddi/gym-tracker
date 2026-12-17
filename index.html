@@ -111,9 +111,8 @@
         </div>
       </div>
       <div class="mm-figs" id="muscle-figs"></div>
-      <div class="mm-legend" aria-hidden="true">
-        <span>0</span><span class="mm-scale"></span><span>12+ Sätze/Woche</span>
-      </div>
+      <div class="mm-legend" id="muscle-legend" aria-label="Sätze pro Muskel und Woche"></div>
+      <div class="mm-legend-note">Sätze pro Muskel und Woche · Hauptmuskel zählt voll, mittrainierte Muskeln halb</div>
       <div class="mm-info" id="muscle-info"></div>
       <div id="muscle-neglected"></div>
     </div>
@@ -239,6 +238,7 @@
   <div id="tab-coach" class="section">
     <div class="card">
       <div class="card-header"><span class="card-title">🤖 KI-Coach — Wochen-Analyse</span></div>
+      <div id="coach-goal" class="coach-goal"></div>
       <div id="coach-content"></div>
     </div>
   </div>
@@ -301,9 +301,29 @@
   <div style="background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:2rem;width:100%;max-width:420px;">
     <div style="text-align:center;font-family:'Syne',sans-serif;font-size:30px;font-weight:700;letter-spacing:-0.5px;margin-bottom:1.5rem;">GYM<span class="gt-shine-text">TRACKER</span></div>
     <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:4px;">Was ist neu <span style="color:var(--accent);">✨</span></div>
-    <div style="font-size:12px;color:var(--text3);margin-bottom:1.5rem;">Version 2.4</div>
+    <div id="whatsnew-version" style="font-size:12px;color:var(--text3);margin-bottom:1.5rem;"></div>
     <ul id="whatsnew-list" style="list-style:none;display:flex;flex-direction:column;gap:16px;margin-bottom:1.75rem;"></ul>
     <button id="btn-whatsnew-close" style="width:100%;padding:11px;border-radius:var(--radius-sm);border:none;background:var(--accent);color:#0d0d0d;font-weight:600;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;">Los geht's 💪</button>
+  </div>
+</div>
+
+<!-- TRAININGSZIEL: einmal nach dem Update fragen, im Coach-Tab änderbar -->
+<div id="goal-screen" style="display:none;position:fixed;inset:0;background:rgba(13,13,13,0.92);backdrop-filter:blur(4px);z-index:520;align-items:center;justify-content:center;padding:1rem;">
+  <div style="background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);padding:1.75rem;width:100%;max-width:440px;max-height:92vh;overflow-y:auto;">
+    <div style="font-size:34px;line-height:1;margin-bottom:10px;">🎯</div>
+    <div id="goal-title" style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:8px;">Was ist dein Trainingsziel?</div>
+    <div style="font-size:14px;color:var(--text2);line-height:1.6;margin-bottom:1rem;">
+      Beschreib in 1–2 Sätzen, worauf du hinarbeitest. Der KI-Coach richtet deine Wochenanalyse danach aus. Ändern kannst du es jederzeit im Coach-Tab.
+    </div>
+    <label for="goal-input">Dein Ziel</label>
+    <textarea id="goal-input" rows="3" placeholder="z. B. Ganzkörper gleichmäßig trainieren, Fokus auf Beine und Po …"></textarea>
+    <div id="goal-count" style="font-size:11px;color:var(--text3);text-align:right;margin:4px 0 10px;">0/280</div>
+    <div style="font-size:11px;color:var(--text3);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px;">Ideen zum Antippen</div>
+    <div id="goal-examples" class="goal-examples"></div>
+    <div class="goal-actions">
+      <button id="btn-goal-later" class="btn" style="flex:1;">Später</button>
+      <button id="btn-goal-save" class="btn btn-primary" style="flex:2;">Speichern</button>
+    </div>
   </div>
 </div>
 

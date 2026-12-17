@@ -40,6 +40,37 @@ export const MUSCLES = {
   calves: { label: 'Waden', parts: ['calves'] },
 };
 
+// --- Wie viel ist genug? ---------------------------------------------------
+// Sätze pro Muskel und Woche, "fraktional" gezählt wie in der neueren
+// Dose-Response-Forschung: ein Satz zählt für den Hauptmuskel 1, für
+// mittrainierte Muskeln 0,5 (Pelland et al., Sports Medicine 2025).
+//
+// Einordnung nach Studienlage (Muskelaufbau, gesunde Erwachsene):
+// - Schoenfeld, Ogborn & Krieger 2017 (J Sports Sci): mehr Zuwachs von
+//   unter 5 über 5–9 zu 10+ Sätzen pro Woche.
+// - Baz-Valle et al. 2022 (J Hum Kinet): 12–20 Sätze als Standardempfehlung,
+//   mehr als 20 ohne klaren Zusatznutzen.
+// - ACSM Position Stand 2026: etwa 10 Sätze pro Muskelgruppe und Woche,
+//   jeden Muskel mindestens zweimal pro Woche.
+// - Pelland et al. 2025: Zuwachs steigt mit dem Volumen, aber mit deutlich
+//   abnehmendem Ertrag – über ~20 bringt jeder weitere Satz wenig.
+// Mehr als 20 ist also nicht schädlich, aber selten nötig. Grün heißt deshalb
+// 10–20 ("optimal"), darüber bleibt es grün mit eigenem Ton.
+export const ZONES = [
+  { key: 'none', from: 0, label: 'nicht trainiert', color: '#2a2a2a' },
+  { key: 'low', from: 0.01, label: 'wenig', range: 'unter 5', color: '#8a3b1a' },
+  { key: 'mid', from: 5, label: 'ausbaufähig', range: '5–9', color: '#d49a12' },
+  { key: 'optimal', from: 10, label: 'optimal', range: '10–20', color: '#c8ff00' },
+  { key: 'high', from: 20.01, label: 'sehr viel', range: 'über 20', color: '#4dff91' },
+];
+
+/** Zone für einen Wert in Sätzen pro Woche. */
+export function zoneFor(perWeek) {
+  let z = ZONES[0];
+  for (const zone of ZONES) if (perWeek >= zone.from) z = zone;
+  return z;
+}
+
 // --- Regeln ----------------------------------------------------------------
 // Reihenfolge zählt: die erste passende Regel gewinnt, Spezielles steht daher
 // vor Allgemeinem ("Beinbeuger"/"Leg Curl" vor "Curl", "Rumänisches
@@ -152,19 +183,13 @@ export function musclesFor(ex) {
 }
 
 /**
- * Sätze pro Muskel in den letzten `days` Tagen (inkl. heute).
- * Hauptmuskel zählt einen Satz voll, Nebenmuskel halb – das übliche Maß für
- * Trainingsvolumen pro Muskel. Gewichte spielen bewusst keine Rolle: 8 kg
- * Seitheben und 200 kg Beinpresse wären sonst nicht vergleichbar.
- *
- * Liefert { sets: {muskel: n}, perWeek: {muskel: n}, byExercise: {muskel: {Übungsname: n}} }.
+ * Sätze pro Muskel über eine Liste von Trainings (ohne Datumsfilter).
+ * Liefert { sets: {muskel: n}, byExercise: {muskel: {Übungsname: n}} }.
  */
-export function muscleVolume(workouts, exerciseById, days, todayDS) {
-  const from = shiftDay(todayDS, -(days - 1));
+export function setsByMuscle(workouts, exerciseById) {
   const sets = {};
   const byExercise = {};
   for (const w of workouts) {
-    if (w.date < from || w.date > todayDS) continue;
     const ex = exerciseById(w.exId);
     if (!ex) continue;
     const m = musclesFor(ex);
@@ -177,6 +202,21 @@ export function muscleVolume(workouts, exerciseById, days, todayDS) {
     m.primary.forEach((mu) => add(mu, 1));
     m.secondary.forEach((mu) => add(mu, 0.5));
   }
+  return { sets, byExercise };
+}
+
+/**
+ * Sätze pro Muskel in den letzten `days` Tagen (inkl. heute).
+ * Hauptmuskel zählt einen Satz voll, Nebenmuskel halb – das übliche Maß für
+ * Trainingsvolumen pro Muskel. Gewichte spielen bewusst keine Rolle: 8 kg
+ * Seitheben und 200 kg Beinpresse wären sonst nicht vergleichbar.
+ *
+ * Liefert { sets: {muskel: n}, perWeek: {muskel: n}, byExercise: {muskel: {Übungsname: n}} }.
+ */
+export function muscleVolume(workouts, exerciseById, days, todayDS) {
+  const from = shiftDay(todayDS, -(days - 1));
+  const inRange = workouts.filter((w) => w.date >= from && w.date <= todayDS);
+  const { sets, byExercise } = setsByMuscle(inRange, exerciseById);
   const perWeek = {};
   for (const [k, v] of Object.entries(sets)) perWeek[k] = (v * 7) / days;
   return { sets, perWeek, byExercise };

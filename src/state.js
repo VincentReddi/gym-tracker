@@ -3,7 +3,15 @@
 // Datenmodell (mit `updatedAt` und Soft-Delete/Tombstone für konfliktfreien Sync):
 //   Übung:   { id, name, muscle, updatedAt, deleted }
 //   Workout: { id, date, exId, sets:[{kg,reps}], updatedAt, deleted }
-//   Einstellungen: { statsSince, updatedAt }
+//   Einstellungen: { statsSince, updatedAt, goal, goalUpdatedAt, coach, coachUpdatedAt }
+//
+// Jedes Einstellungsfeld hat einen eigenen Zeitstempel und wird einzeln
+// abgeglichen. So überschreibt ein Gerät, das nur das Trainingsziel ändert,
+// nicht den Statistik-Neustart eines anderen.
+//
+// `goal`: Trainingsziel in 1–2 Sätzen (Kontext für den KI-Coach).
+// `coach`: { week, text, createdAt } – die Wochenanalyse. Liegt im Gist, damit
+// sie auf allen Geräten erscheint und pro Woche nur einmal erzeugt wird.
 //
 // `statsSince` ("Neue Geräte seit", YYYY-MM-DD oder null): Trainings VOR diesem
 // Datum bleiben vollständig erhalten und zählen weiter für Heatmap und
@@ -41,8 +49,10 @@ export const state = {
   demoAnalysis: null,
 };
 
+export const GOAL_MAX = 280; // Zeichen – 1–2 Sätze
+
 export function emptySettings() {
-  return { statsSince: null, updatedAt: 0 };
+  return { statsSince: null, updatedAt: 0, goal: '', goalUpdatedAt: 0, coach: null, coachUpdatedAt: 0 };
 }
 
 // --- Normalisierung / Rückwärtskompatibilität ---
@@ -68,10 +78,23 @@ function normWo(w) {
   };
 }
 
+const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
 function normSettings(s) {
   if (!s || typeof s !== 'object') return emptySettings();
-  const since = typeof s.statsSince === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.statsSince) ? s.statsSince : null;
-  return { statsSince: since, updatedAt: Number(s.updatedAt) || 0 };
+  const c = s.coach;
+  const coach =
+    c && typeof c === 'object' && isDay(c.week) && typeof c.text === 'string'
+      ? { week: c.week, text: c.text.slice(0, 5000), createdAt: Number(c.createdAt) || 0 }
+      : null;
+  return {
+    statsSince: isDay(s.statsSince) ? s.statsSince : null,
+    updatedAt: Number(s.updatedAt) || 0,
+    goal: typeof s.goal === 'string' ? s.goal.slice(0, GOAL_MAX) : '',
+    goalUpdatedAt: Number(s.goalUpdatedAt) || 0,
+    coach,
+    coachUpdatedAt: Number(s.coachUpdatedAt) || 0,
+  };
 }
 
 // --- Selektoren (blenden Tombstones aus) ---
@@ -85,7 +108,18 @@ export const statsWorkouts = () => activeWorkouts().filter((w) => !isLegacy(w));
 
 /** Statistik ab `date` (YYYY-MM-DD) neu starten, oder mit `null` aufheben. */
 export function setStatsSince(date) {
-  state.settings = { statsSince: date || null, updatedAt: Date.now() };
+  state.settings = { ...state.settings, statsSince: date || null, updatedAt: Date.now() };
+}
+
+/** Trainingsziel setzen (leer = entfernen). */
+export function setGoal(text) {
+  const goal = String(text || '').replace(/\s+/g, ' ').trim().slice(0, GOAL_MAX);
+  state.settings = { ...state.settings, goal, goalUpdatedAt: Date.now() };
+}
+
+/** Wochenanalyse des Coaches speichern (eine pro Woche, synchronisiert). */
+export function setCoachResult(week, text, createdAt = Date.now()) {
+  state.settings = { ...state.settings, coach: { week, text, createdAt }, coachUpdatedAt: Date.now() };
 }
 
 // Namensauflösung: auch gelöschte Übungen finden (für alte Verlaufseinträge).
@@ -133,9 +167,20 @@ function mergeById(localArr, remoteArr) {
 export function mergeInto(remoteExercises, remoteWorkouts, remoteSettings) {
   state.exercises = mergeById(state.exercises.map(normEx), (remoteExercises || []).map(normEx));
   state.workouts = mergeById(state.workouts.map(normWo), (remoteWorkouts || []).map(normWo));
-  // Einstellungen: jüngstes `updatedAt` gewinnt. Fehlen sie im Gist (z.B. weil
-  // ein Gerät mit älterer App-Version gespeichert hat), bleibt der lokale Stand
-  // erhalten und wird beim nächsten Push wieder mitgeschrieben.
-  const remote = normSettings(remoteSettings);
-  if (remote.updatedAt > state.settings.updatedAt) state.settings = remote;
+  // Einstellungen: pro Feld gewinnt der jüngere Zeitstempel. Fehlen sie im
+  // Gist (z.B. weil ein Gerät mit älterer App-Version gespeichert hat), bleibt
+  // der lokale Stand erhalten und wird beim nächsten Push wieder mitgeschrieben.
+  const r = normSettings(remoteSettings);
+  const l = normSettings(state.settings);
+  state.settings = {
+    ...(r.updatedAt > l.updatedAt
+      ? { statsSince: r.statsSince, updatedAt: r.updatedAt }
+      : { statsSince: l.statsSince, updatedAt: l.updatedAt }),
+    ...(r.goalUpdatedAt > l.goalUpdatedAt
+      ? { goal: r.goal, goalUpdatedAt: r.goalUpdatedAt }
+      : { goal: l.goal, goalUpdatedAt: l.goalUpdatedAt }),
+    ...(r.coachUpdatedAt > l.coachUpdatedAt
+      ? { coach: r.coach, coachUpdatedAt: r.coachUpdatedAt }
+      : { coach: l.coach, coachUpdatedAt: l.coachUpdatedAt }),
+  };
 }

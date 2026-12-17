@@ -2,15 +2,14 @@
 //
 // Gezählt werden Sätze pro Muskel (Hauptmuskel voll, Nebenmuskel halb, siehe
 // muscles.js) und auf "pro Woche" umgerechnet, damit 7 Tage, 30 Tage und
-// 3 Monate dieselbe Farbskala nutzen. Volle Farbe ab 12 Sätzen pro Woche –
-// grob der Bereich, ab dem ein Muskel als gut ausgelastet gilt.
+// 3 Monate dieselbe Skala nutzen. Die Farben folgen den Zonen aus muscles.js
+// (Studienlage): grün heißt 10–20 Sätze pro Woche, also im optimalen Bereich.
 
 import { state, activeWorkouts, exerciseById } from '../state.js';
 import { BODY } from '../bodypaths.js';
-import { MUSCLES, muscleVolume, lastTrained } from '../muscles.js';
+import { MUSCLES, ZONES, zoneFor, muscleVolume, lastTrained } from '../muscles.js';
 import { localDS, escapeHtml } from '../utils.js';
 
-const FULL_AT = 12; // Sätze pro Woche für volle Farbe
 const NEGLECTED_AFTER = 10; // Tage ohne Training, ab denen ein Muskel auffällt
 
 // Körperfläche (MuscleMap-Name) -> Muskel der App
@@ -39,14 +38,16 @@ export function toggleBodyModel() {
   renderMuscleMap();
 }
 
-/** Farbe für `perWeek` Sätze: von gedämpftem Oliv bis zum App-Akzent. */
-function heatColor(perWeek) {
-  const t = Math.min(1, perWeek / FULL_AT);
-  const v = 0.18 + 0.82 * t; // auch wenig Training soll sichtbar sein
-  const lo = [0x3a, 0x45, 0x10];
-  const hi = [0xc8, 0xff, 0x00];
-  const c = lo.map((a, i) => Math.round(a + (hi[i] - a) * v));
-  return `rgb(${c[0]},${c[1]},${c[2]})`;
+/** Legende: eine Farbe pro Zone, mit Satzbereich. */
+export function legendHtml() {
+  return ZONES.filter((z) => z.key !== 'none')
+    .map(
+      (z) =>
+        `<span class="mm-chip"><i style="background:${z.color}"></i>${z.range}${
+          z.key === 'optimal' ? ' <b>optimal</b>' : ''
+        }</span>`
+    )
+    .join('');
 }
 
 function figure(model, side, perWeek) {
@@ -63,7 +64,7 @@ function figure(model, side, perWeek) {
     if (!muscle) attrs = 'class="mm-neutral"';
     else {
       const cls = 'mm-muscle' + (selected === muscle ? ' mm-selected' : '');
-      const fill = val > 0 ? ` style="fill:${heatColor(val)}"` : '';
+      const fill = val > 0 ? ` style="fill:${zoneFor(val).color}"` : '';
       attrs = `class="${cls}"${fill} data-muscle="${muscle}"`;
     }
     const svg = paths.map((d) => `<path d="${d}" ${attrs}></path>`).join('');
@@ -88,15 +89,24 @@ function infoHtml(vol, days) {
   const label = MUSCLES[selected].label;
   const sets = vol.sets[selected] || 0;
   if (!sets) {
-    return `<b>${label}</b> · in diesem Zeitraum nicht trainiert`;
+    return `<b>${label}</b> · in diesem Zeitraum nicht trainiert <span class="mm-dim">(Richtwert: 10–20 Sätze pro Woche)</span>`;
   }
+  const zone = zoneFor(vol.perWeek[selected]);
+  const verdict = {
+    low: 'wenig – Richtwert sind 10–20 Sätze pro Woche',
+    mid: 'ausbaufähig – ab 10 Sätzen pro Woche bist du im optimalen Bereich',
+    optimal: 'im optimalen Bereich',
+    high: 'sehr viel – über 20 bringt meist nur noch wenig zusätzlich',
+  }[zone.key];
   const per = vol.byExercise[selected] || {};
   const list = Object.entries(per)
     .sort((a, b) => b[1] - a[1])
     .map(([name, n]) => `${escapeHtml(name)} <span class="mm-dim">${fmt(n)}</span>`)
     .join(' · ');
   const perWeek = days > 7 ? ` <span class="mm-dim">(≈ ${fmt(vol.perWeek[selected])} pro Woche)</span>` : '';
-  return `<b>${label}</b> · ${fmt(sets)} Sätze${perWeek}<div class="mm-exlist">${list}</div>`;
+  return `<b>${label}</b> · ${fmt(sets)} Sätze${perWeek}
+    <div class="mm-verdict"><i style="background:${zone.color}"></i>${verdict}</div>
+    <div class="mm-exlist">${list}</div>`;
 }
 
 function neglectedHtml(today) {
@@ -133,6 +143,11 @@ export function renderMuscleMap() {
   const model = getModel();
 
   wrap.innerHTML = figure(model, 'front', vol.perWeek) + figure(model, 'back', vol.perWeek);
+  const legend = document.getElementById('muscle-legend');
+  if (legend && !legend.dataset.ready) {
+    legend.innerHTML = legendHtml();
+    legend.dataset.ready = '1';
+  }
   document.getElementById('btn-body-model').textContent = model === 'male' ? '♂' : '♀';
   document.getElementById('btn-body-model').title =
     model === 'male' ? 'Körper: männlich (tippen zum Wechseln)' : 'Körper: weiblich (tippen zum Wechseln)';

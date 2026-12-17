@@ -24,7 +24,8 @@ import {
   applyStatsReset,
   undoStatsReset,
 } from './views/progress.js';
-import { maybeShowWhatsNew, dismissWhatsNew } from './whatsnew.js';
+import { maybeShowWhatsNew, dismissWhatsNew, onWhatsNewClosed } from './whatsnew.js';
+import { initGoal, maybeAskGoal, openGoalDialog } from './goal.js';
 import { renderCoach, renderCoachCard, generateAnalysis } from './coach.js';
 import { renderMuscleMap, onMuscleClick, toggleBodyModel } from './views/musclemap.js';
 import { loadDemoData } from './demo.js';
@@ -68,10 +69,16 @@ function refreshAfterSync() {
 }
 
 // Nach erfolgreichem Login: Dashboard zeigen und im Hintergrund synchronisieren.
+// Danach ggf. nach dem Trainingsziel fragen – aber erst nach "Was ist neu"
+// (keine zwei Dialoge übereinander) und nach dem ersten Sync, damit ein
+// zweites Gerät nicht nach einem Ziel fragt, das schon im Gist steht.
 function afterLogin() {
   switchTab('dashboard');
-  syncNow();
-  maybeShowWhatsNew();
+  const synced = syncNow().catch(() => {});
+  const timeout = new Promise((res) => setTimeout(res, 4000)); // langsames Netz: nicht ewig warten
+  const askGoal = () => Promise.race([synced, timeout]).then(maybeAskGoal);
+  if (maybeShowWhatsNew()) onWhatsNewClosed(askGoal);
+  else askGoal();
 }
 
 // Demo-Modus: vorbefüllte Daten, rein im Speicher (nichts wird gespeichert).
@@ -191,6 +198,9 @@ function wireEvents() {
   document.getElementById('coach-content').addEventListener('click', (e) => {
     if (e.target.closest('[data-action="coach-generate"]')) generateAnalysis();
   });
+  document.getElementById('coach-goal').addEventListener('click', (e) => {
+    if (e.target.closest('[data-action="edit-goal"]')) openGoalDialog(true);
+  });
   document.getElementById('coach-card').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-tab]');
     if (btn) switchTab(btn.dataset.tab);
@@ -224,6 +234,9 @@ function registerServiceWorker() {
 
 function boot() {
   registerServiceWorker();
+  initGoal(() => {
+    if (currentTab === 'coach') renderCoach();
+  });
   initSync(refreshAfterSync);
   initAuth(afterLogin);
   wireEvents();

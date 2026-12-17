@@ -103,7 +103,7 @@ export function loadDemoData() {
 
   state.exercises = DEMO_EXERCISES.map((e) => ({ ...e, updatedAt: e.id, deleted: false }));
   state.workouts = workouts;
-  state.settings = emptySettings();
+  state.settings = { ...emptySettings(), goal: 'Ganzkörper gleichmäßig trainieren, etwas mehr Fokus auf die Beine.' };
 
   // Passende, konsistente KI-Analyse für den Coach (ohne echten API-Aufruf).
   const s = localDS(mon);

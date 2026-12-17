@@ -37,8 +37,9 @@ Läuft komplett im Browser, ohne Build-Schritt, offline-fähig, und synchronisie
 ## ✨ Features
 
 - **Dashboard** – Aktivitäts-Heatmap, Monatskennzahlen (Trainings, Volumen, Übungen) und Fortschritts-Chart pro Übung
-- **🫀 Muskel-Karte** – Körper von vorne und hinten, eingefärbt nach Sätzen pro Muskel (7 Tage / 30 Tage / 3 Monate), dazu welche Muskeln länger nicht dran waren. Welche Muskeln eine Übung trifft, erkennt die App am Namen – auch bei selbst angelegten Übungen
-- **🤖 KI-Coach** – sonntags (ab 2 Trainings/Woche) eine kompakte, persönliche Analyse deiner Trainingswoche
+- **🫀 Muskel-Karte** – Körper von vorne und hinten, eingefärbt nach Sätzen pro Muskel und Woche (7 Tage / 30 Tage / 3 Monate). Die Farben folgen der Studienlage: **grün = 10–20 Sätze, der optimale Bereich** für Muskelaufbau. Dazu, welche Muskeln länger nicht dran waren. Welche Muskeln eine Übung trifft, erkennt die App am Namen – auch bei selbst angelegten Übungen
+- **🎯 Trainingsziel** – 1–2 Sätze, worauf du hinarbeitest („Fokus auf Beine", „Ganzkörper gleichmäßig" …). Der KI-Coach richtet seine Analyse danach aus
+- **🤖 KI-Coach** – sonntags (ab 2 Trainings/Woche) eine kompakte, persönliche Analyse deiner Trainingswoche – einmal pro Woche, bezogen auf dein Ziel und die Sätze pro Muskel
 - **Loggen** – Workout mit beliebig vielen Sätzen erfassen; die Werte der letzten Einheit werden **automatisch vorausgefüllt**
 - **Übungen** – nach Muskelgruppe gruppiert; Löschen entfernt **kaskadierend** auch die zugehörigen Einträge (mit Bestätigung)
 - **Verlauf & Fortschritt** – komplette Historie, filterbar; Charts für Max-Gewicht und Volumen inkl. Trend
@@ -69,7 +70,8 @@ gym-tracker/
 │   ├── sync.js                # Gist-Sync: Pull → Merge → entprellter Push
 │   ├── auth.js                # Profilwahl + Token-Verwaltung (kein Passwort, siehe SECURITY.md)
 │   ├── coach.js               # KI-Wochenanalyse (Frontend)
-│   ├── muscles.js             # Übung -> Muskeln (Regeln nach Namen) + Sätze pro Muskel
+│   ├── muscles.js             # Übung -> Muskeln (Regeln nach Namen), Sätze pro Muskel, Richtwerte
+│   ├── goal.js                # Trainingsziel (Abfrage nach Update, im Coach-Tab änderbar)
 │   ├── bodypaths.js           # Körper-Umrisse (aus MuscleMap, MIT)
 │   ├── whatsnew.js · utils.js
 │   └── views/                 # dashboard · musclemap · exercises · log · history · progress

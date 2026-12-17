@@ -144,13 +144,32 @@ select option { background: var(--surface2); }
 .mm-muscle { fill: #262626; stroke: var(--bg); stroke-width: 2; cursor: pointer; transition: fill 0.2s; }
 .mm-muscle:hover { stroke: rgba(200,255,0,0.6); stroke-width: 4; }
 .mm-selected { stroke: var(--text); stroke-width: 5; }
-.mm-legend { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 11px; color: var(--text3); margin: 12px 0 10px; }
-.mm-scale { width: 110px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #262626 0%, rgb(76,90,13) 12%, #c8ff00 100%); }
+.mm-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; justify-content: center; font-size: 11px; color: var(--text2); margin: 12px 0 2px; }
+.mm-chip { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.mm-chip i, .mm-verdict i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+.mm-chip b { color: var(--text); font-weight: 600; }
+.mm-legend-note { text-align: center; font-size: 10.5px; color: var(--text3); margin-bottom: 10px; }
+.mm-verdict { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text2); margin-top: 3px; }
 .mm-info { font-size: 13px; color: var(--text); line-height: 1.55; min-height: 2.2em; padding: 10px 12px; background: var(--surface2); border-radius: var(--radius-sm); }
 .mm-hint, .mm-dim { color: var(--text2); }
 .mm-exlist { font-size: 12px; margin-top: 4px; color: var(--text); }
 .mm-neglect { font-size: 12px; margin-top: 10px; line-height: 1.6; }
 .mm-ok { color: var(--text2); }
+
+/* Trainingsziel */
+textarea { width: 100%; padding: 9px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface2); color: var(--text); font-size: 14px; font-family: 'DM Sans', sans-serif; line-height: 1.5; outline: none; resize: vertical; transition: border-color 0.15s; }
+textarea:focus { border-color: var(--accent); }
+.goal-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.goal-ex { font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border2); background: transparent; color: var(--text2); cursor: pointer; font-family: 'DM Sans', sans-serif; }
+.goal-ex:hover { border-color: var(--accent); color: var(--text); }
+#btn-goal-save:disabled { opacity: 0.4; cursor: default; }
+/* Knöpfe bleiben unten sichtbar, auch wenn der Dialog auf kleinen Handys scrollt */
+.goal-actions { display: flex; gap: 8px; position: sticky; bottom: -1.75rem; margin: 1rem -1.75rem -1.75rem; padding: 12px 1.75rem 1.75rem; background: var(--surface); border-top: 1px solid var(--border); }
+.coach-goal { font-size: 13px; line-height: 1.55; padding: 10px 12px; background: var(--surface2); border-radius: var(--radius-sm); margin-bottom: 1rem; display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.coach-goal:empty { display: none; }
+.coach-goal .cg-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; }
+.coach-goal button { flex-shrink: 0; font-size: 12px; padding: 5px 10px; }
+.coach-note { font-size: 12px; color: var(--text3); margin-top: 8px; line-height: 1.5; }
 #btn-body-model { font-size: 16px; line-height: 1; padding: 5px 11px; }
 .heatmap-cell[data-active="1"] { background: rgba(200,255,0,0.75); border-color: rgba(200,255,0,0.5); }
 .hm-month-row { display: flex; gap: 3px; margin-bottom: 4px; padding-left: 22px; }

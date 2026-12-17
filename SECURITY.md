@@ -88,8 +88,11 @@ ist nur im Browser verbindlich — jedes Skript kann ihn frei setzen.
 - Rate-Limit pro IP plus globale Obergrenze pro Stunde
 - harte Größengrenze für den Request-Body
 - strikte Schema-Validierung: akzeptiert wird nur die erwartete
-  Trainings-Struktur, aus der ein neuer Prompt gebaut wird. Freitext lässt sich
-  nicht durchreichen — der Endpoint ist also kein offenes Claude-Relay
+  Trainings-Struktur, aus der ein neuer Prompt gebaut wird. Muskelnamen kommen
+  aus einer festen Liste. Einziges Freitextfeld ist das Trainingsziel: höchstens
+  280 Zeichen, im Prompt als Nutzerdaten markiert, und nur zusammen mit echten
+  Trainingsdaten angenommen. Der Endpoint ist also kein offenes Claude-Relay
+- nur sonntags (deutsche Zeit) – an den übrigen Tagen lehnt der Proxy ab
 - keine Upstream-Fehlerdetails nach außen
 
 **Die letzte Verteidigungslinie ist das Spend-Limit im Anthropic-Konto.**
@@ -103,6 +106,10 @@ bringen nichts Neues:
 - Ohne Backend gibt es keine serverseitige Authentifizierung.
 - Der GitHub-Token liegt im `localStorage` und ist damit für Code auf derselben
   Origin erreichbar. Die CSP begrenzt den Schaden, schließt ihn nicht aus.
+- „Eine KI-Analyse pro Woche" ist eine Sperre in der App (synchronisiert über
+  den Gist), kein serverseitiger Zähler pro Person – der Proxy kennt keine
+  Nutzer. Serverseitig begrenzen ihn Sonntags-Sperre, Rate-Limit und das
+  Spend-Limit.
 - Das Rate-Limit des Proxys liegt im Arbeitsspeicher. Deno Deploy startet
   Isolates pro Region und beendet sie wieder — es ist eine Kostenbremse, kein
   exakter globaler Zähler.

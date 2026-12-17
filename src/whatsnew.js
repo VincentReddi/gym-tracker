@@ -1,32 +1,46 @@
 // "Was ist neu"-Screen – zeigt nach einem Update einmalig kompakt die Neuerungen.
 // Merkt sich die zuletzt gesehene Version in localStorage, damit er nur einmal erscheint.
 
-const APP_VERSION = '2.4';
+const APP_VERSION = '2.5';
 const SEEN_KEY = 'gym_seen_version';
 
 const NOTES = [
   {
+    icon: '🫀',
+    text: 'Muskel-Karte auf dem Dashboard: welche Muskeln wie viel bekommen. Grün heißt 10–20 Sätze pro Woche – laut Studienlage der optimale Bereich.',
+  },
+  {
+    icon: '🎯',
+    text: 'Dein Trainingsziel: Sag dem KI-Coach in 1–2 Sätzen, worauf du hinarbeitest – die Wochenanalyse richtet sich danach.',
+  },
+  {
     icon: '🤖',
-    text: 'Neuer KI-Coach: Sonntags eine persönliche Analyse deiner Trainingswoche (ab 2 Trainings).',
+    text: 'Der KI-Coach sieht jetzt, welche Muskeln du trainiert hast. Die Analyse gibt es einmal pro Woche am Sonntag.',
   },
   {
-    icon: '⚡',
-    text: 'Jetzt als App installierbar – „Zum Homescreen hinzufügen", läuft im Vollbild und offline.',
+    icon: '🔄',
+    text: 'Neue Geräte im Gym? Im Fortschritt-Tab die Statistik ab einem Datum neu starten – Heatmap und Übungen bleiben.',
   },
   {
-    icon: '📱',
-    text: 'Frische Navigation unten und flotteres, app-artiges Bedienen auf dem Handy.',
-  },
-  {
-    icon: '🏋️',
-    text: 'Beim Loggen werden die Werte deines letzten Trainings automatisch vorausgefüllt.',
+    icon: '📅',
+    text: 'Behoben: Trainings landen nicht mehr am Vortag, wenn die App über Nacht offen war.',
   },
 ];
 
+let onClosed = null;
+
+/** Callback, sobald der Screen geschlossen wurde (z.B. um danach nach dem Ziel zu fragen). */
+export function onWhatsNewClosed(cb) {
+  onClosed = cb;
+}
+
+/** Zeigt den Screen, wenn diese Version noch nicht gesehen wurde. Gibt zurück, ob er erscheint. */
 export function maybeShowWhatsNew() {
-  if (localStorage.getItem(SEEN_KEY) === APP_VERSION) return;
+  if (localStorage.getItem(SEEN_KEY) === APP_VERSION) return false;
   const list = document.getElementById('whatsnew-list');
-  if (!list) return;
+  if (!list) return false;
+  const v = document.getElementById('whatsnew-version');
+  if (v) v.textContent = 'Version ' + APP_VERSION;
   list.innerHTML = NOTES.map(
     (n) =>
       `<li style="display:flex;gap:12px;align-items:flex-start;">
@@ -35,10 +49,14 @@ export function maybeShowWhatsNew() {
       </li>`
   ).join('');
   document.getElementById('whatsnew-screen').style.display = 'flex';
+  return true;
 }
 
 export function dismissWhatsNew() {
   localStorage.setItem(SEEN_KEY, APP_VERSION);
   const el = document.getElementById('whatsnew-screen');
   if (el) el.style.display = 'none';
+  const cb = onClosed;
+  onClosed = null;
+  if (cb) cb();
 }

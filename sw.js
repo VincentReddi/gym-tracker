@@ -1,7 +1,7 @@
 // Service Worker: App-Shell offline verfügbar machen + Fremd-Assets zur Laufzeit cachen.
 // Relative Pfade, damit es sowohl auf localhost (/) als auch auf GitHub Pages (/gym-tracker/) läuft.
 
-const CACHE = 'gymtracker-v4';
+const CACHE = 'gymtracker-v5';
 
 const ASSETS = [
   './',
@@ -18,6 +18,7 @@ const ASSETS = [
   './src/coach.js',
   './src/demo.js',
   './src/muscles.js',
+  './src/goal.js',
   './src/bodypaths.js',
   './src/views/musclemap.js',
   './src/views/dashboard.js',

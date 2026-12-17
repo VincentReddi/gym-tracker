@@ -36,6 +36,26 @@ export const AI_ENDPOINT = 'https://DEIN-PROJEKT.deno.net';
 
 Fertig – ab Sonntag (bei ≥ 2 Trainings) erscheint die Analyse.
 
+## Nach einem Update neu deployen
+
+Der Proxy läuft unabhängig von GitHub Pages. Ändert sich `deno-deploy.js`, muss
+der neue Code **von Hand** in den Deno-Playground kopiert und deployt werden –
+sonst läuft dort weiter die alte Fassung.
+
+## Was der Proxy annimmt
+
+Das Frontend schickt eine Wochenzusammenfassung. Übernommen werden nur diese
+Felder, alles andere wird verworfen:
+
+| Feld | Inhalt | Grenze |
+|---|---|---|
+| `uebungen`, `trainingstage`, `gesamtvolumen_kg` … | Trainingsdaten der Woche | Zahlen gedeckelt, Namen max. 60 Zeichen |
+| `muskel_saetze` | Sätze pro Muskel (Hauptmuskel 1, mittrainiert 0,5) | nur die 18 Muskelnamen aus `src/muscles.js` |
+| `ziel` | Trainingsziel des Nutzers | **einziges Freitextfeld**, max. 280 Zeichen, im Prompt als Nutzerdaten markiert |
+
+Ohne Übungen lehnt der Proxy ab – ein Ziel allein reicht nicht, damit der
+Endpoint nicht als allgemeines Claude-Relay taugt.
+
 ## Wie der Proxy sich schützt
 
 Ein öffentlicher Endpoint einer statischen Seite kann sich nicht wirklich authentisieren:
@@ -45,12 +65,18 @@ jedes Skript kann ihn frei setzen. Der Proxy macht Missbrauch deshalb **teuer st
 | Maßnahme | Wogegen |
 |---|---|
 | strikter Origin-Check (fehlender `Origin` = 403) | Aufrufe per `curl` / Skript |
+| nur sonntags (deutsche Zeit, bis 1 Uhr Kulanz) | Dauerbetrieb – an 6 von 7 Tagen antwortet der Proxy gar nicht |
 | Rate-Limit pro IP + globale Obergrenze pro Stunde | Dauerfeuer auf deine Rechnung |
 | Größengrenze für den Request-Body (16 KB) | aufgeblähte Prompts |
 | strikte Schema-Validierung der Trainingsdaten | Nutzung als offenes Claude-Relay: Freitext kommt nicht durch, es wird nur die erwartete Struktur übernommen |
 | keine Upstream-Fehlerdetails nach außen | Rückschlüsse auf Konto/Key |
 
 Alle Grenzwerte stehen oben in `deno-deploy.js` als Konstanten und lassen sich anpassen.
+Zum Testen an einem anderen Wochentag `SUNDAY_ONLY` vorübergehend auf `false` setzen.
+
+Lehnt Claudes Sicherheitsfilter eine Anfrage ab, beantwortet sie serverseitig ein
+Ausweichmodell (`fallbacks: "default"`). Lehnt auch das ab, bekommt die App ein
+neutrales `refused`.
 
 > **Die letzte Verteidigungslinie ist das Spend-Limit** aus Schritt 1.3. Das Rate-Limit liegt
 > im Arbeitsspeicher, und Deno Deploy startet Isolates pro Region und beendet sie wieder —
