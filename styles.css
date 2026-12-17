@@ -135,6 +135,23 @@ select option { background: var(--surface2); }
 .heatmap-col { display: flex; flex-direction: column; gap: 3px; }
 .heatmap-cell { width: 13px; height: 13px; border-radius: 3px; background: var(--surface2); border: 1px solid rgba(255,255,255,0.04); flex-shrink: 0; position: relative; transition: transform 0.1s; }
 .heatmap-cell:hover { transform: scale(1.35); z-index: 5; }
+/* Muskel-Karte */
+.mm-figs { display: flex; justify-content: center; gap: 4%; }
+.mm-fig { margin: 0; flex: 1 1 0; max-width: 200px; text-align: center; }
+.mm-fig svg { width: 100%; height: auto; display: block; }
+.mm-fig figcaption { font-size: 11px; color: var(--text3); margin-top: 4px; }
+.mm-neutral { fill: #2a2a2a; }
+.mm-muscle { fill: #262626; stroke: var(--bg); stroke-width: 2; cursor: pointer; transition: fill 0.2s; }
+.mm-muscle:hover { stroke: rgba(200,255,0,0.6); stroke-width: 4; }
+.mm-selected { stroke: var(--text); stroke-width: 5; }
+.mm-legend { display: flex; align-items: center; gap: 8px; justify-content: center; font-size: 11px; color: var(--text3); margin: 12px 0 10px; }
+.mm-scale { width: 110px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #262626 0%, rgb(76,90,13) 12%, #c8ff00 100%); }
+.mm-info { font-size: 13px; color: var(--text); line-height: 1.55; min-height: 2.2em; padding: 10px 12px; background: var(--surface2); border-radius: var(--radius-sm); }
+.mm-hint, .mm-dim { color: var(--text2); }
+.mm-exlist { font-size: 12px; margin-top: 4px; color: var(--text); }
+.mm-neglect { font-size: 12px; margin-top: 10px; line-height: 1.6; }
+.mm-ok { color: var(--text2); }
+#btn-body-model { font-size: 16px; line-height: 1; padding: 5px 11px; }
 .heatmap-cell[data-active="1"] { background: rgba(200,255,0,0.75); border-color: rgba(200,255,0,0.5); }
 .hm-month-row { display: flex; gap: 3px; margin-bottom: 4px; padding-left: 22px; }
 .hm-month-lbl { font-size: 10px; color: var(--text3); }

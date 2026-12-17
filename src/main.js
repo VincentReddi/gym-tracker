@@ -26,6 +26,7 @@ import {
 } from './views/progress.js';
 import { maybeShowWhatsNew, dismissWhatsNew } from './whatsnew.js';
 import { renderCoach, renderCoachCard, generateAnalysis } from './coach.js';
+import { renderMuscleMap, onMuscleClick, toggleBodyModel } from './views/musclemap.js';
 import { loadDemoData } from './demo.js';
 
 let currentTab = 'dashboard';
@@ -33,6 +34,7 @@ let currentTab = 'dashboard';
 function renderTab(name) {
   if (name === 'dashboard') {
     renderDashboard();
+    renderMuscleMap();
     renderCoachCard();
   } else if (name === 'coach') renderCoach();
   else if (name === 'exercises') renderExercises();
@@ -138,6 +140,9 @@ function wireEvents() {
   document.getElementById('dash-btn-weight').addEventListener('click', () => setDashMode('weight'));
   document.getElementById('dash-btn-volume').addEventListener('click', () => setDashMode('volume'));
   document.getElementById('dash-chart-exercise').addEventListener('change', renderDashChart);
+  document.getElementById('muscle-range').addEventListener('change', renderMuscleMap);
+  document.getElementById('muscle-figs').addEventListener('click', onMuscleClick);
+  document.getElementById('btn-body-model').addEventListener('click', toggleBodyModel);
 
   // --- Übungen ---
   document.getElementById('btn-add-exercise').addEventListener('click', addExercise);

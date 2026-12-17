@@ -37,6 +37,7 @@ Läuft komplett im Browser, ohne Build-Schritt, offline-fähig, und synchronisie
 ## ✨ Features
 
 - **Dashboard** – Aktivitäts-Heatmap, Monatskennzahlen (Trainings, Volumen, Übungen) und Fortschritts-Chart pro Übung
+- **🫀 Muskel-Karte** – Körper von vorne und hinten, eingefärbt nach Sätzen pro Muskel (7 Tage / 30 Tage / 3 Monate), dazu welche Muskeln länger nicht dran waren. Welche Muskeln eine Übung trifft, erkennt die App am Namen – auch bei selbst angelegten Übungen
 - **🤖 KI-Coach** – sonntags (ab 2 Trainings/Woche) eine kompakte, persönliche Analyse deiner Trainingswoche
 - **Loggen** – Workout mit beliebig vielen Sätzen erfassen; die Werte der letzten Einheit werden **automatisch vorausgefüllt**
 - **Übungen** – nach Muskelgruppe gruppiert; Löschen entfernt **kaskadierend** auch die zugehörigen Einträge (mit Bestätigung)
@@ -68,8 +69,10 @@ gym-tracker/
 │   ├── sync.js                # Gist-Sync: Pull → Merge → entprellter Push
 │   ├── auth.js                # Profilwahl + Token-Verwaltung (kein Passwort, siehe SECURITY.md)
 │   ├── coach.js               # KI-Wochenanalyse (Frontend)
+│   ├── muscles.js             # Übung -> Muskeln (Regeln nach Namen) + Sätze pro Muskel
+│   ├── bodypaths.js           # Körper-Umrisse (aus MuscleMap, MIT)
 │   ├── whatsnew.js · utils.js
-│   └── views/                 # dashboard · exercises · log · history · progress
+│   └── views/                 # dashboard · musclemap · exercises · log · history · progress
 ├── worker/                    # KI-Proxy (Deno Deploy) + Setup-Anleitung
 └── .github/workflows/static.yml   # Auto-Deploy nach GitHub Pages
 ```
@@ -126,4 +129,6 @@ Sicherheitsprobleme bitte **nicht** als Issue, sondern über
 
 ## 📄 Lizenz
 
-[MIT](LICENSE)
+[MIT](LICENSE). Mitgelieferte Fremdbestandteile (Chart.js, die Körper-Umrisse aus
+[MuscleMap](https://github.com/melihcolpan/MuscleMap)) und ihre Lizenzen:
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

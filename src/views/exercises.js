@@ -3,6 +3,8 @@
 import { state, activeExercises, activeWorkouts, exerciseById } from '../state.js';
 import { save } from '../sync.js';
 import { toast, escapeHtml } from '../utils.js';
+import { musclesFor } from '../muscles.js';
+import { describeMuscles } from './musclemap.js';
 
 export function addExercise() {
   const name = document.getElementById('ex-name').value.trim();
@@ -67,7 +69,7 @@ export function renderExercises() {
       <div>${list
         .map(
           (e) =>
-            `<span class="exercise-chip">${escapeHtml(e.name)}<button class="btn-ghost" data-action="del-exercise" data-id="${e.id}" style="font-size:16px;">×</button></span>`
+            `<span class="exercise-chip" title="${escapeHtml(describeMuscles(musclesFor(e)))}">${escapeHtml(e.name)}<button class="btn-ghost" data-action="del-exercise" data-id="${e.id}" style="font-size:16px;">×</button></span>`
         )
         .join('')}</div>
     </div>`
