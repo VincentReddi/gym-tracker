@@ -76,6 +76,11 @@ async function ensureGistId() {
   }
 }
 
+function forgetGistId() {
+  state.gistId = null;
+  localStorage.removeItem(KEYS.gist(state.currentUser));
+}
+
 /** Holt den Remote-Stand und merged ihn hinein. Gibt zurück, ob sich lokal etwas geändert hat. */
 export async function pull() {
   if (!state.token) return false;
@@ -83,7 +88,15 @@ export async function pull() {
   if (!state.gistId) return false;
   setSyncStatus('Laden...', 'var(--text2)');
   try {
-    const res = await fetch(`${GIST_API}/${state.gistId}`, { headers: authHeaders() });
+    let res = await fetch(`${GIST_API}/${state.gistId}`, { headers: authHeaders() });
+    if (res.status === 404) {
+      // Gespeicherte Gist-ID ist ungültig (Gist gelöscht oder ID kaputt):
+      // vergessen und per Dateiname neu suchen, statt für immer zu scheitern.
+      forgetGistId();
+      await ensureGistId();
+      if (!state.gistId) return false; // push() legt dann einen neuen Gist an
+      res = await fetch(`${GIST_API}/${state.gistId}`, { headers: authHeaders() });
+    }
     if (!res.ok) {
       setSyncStatus('Gist nicht gefunden', 'var(--danger)');
       return false;
@@ -130,9 +143,14 @@ export async function push() {
           files: { [state.gistFilename]: { content: data } },
         }),
       });
-      const json = await res.json();
-      state.gistId = json.id;
-      localStorage.setItem(KEYS.gist(state.currentUser), state.gistId);
+      const json = await res.json().catch(() => ({}));
+      // Nur eine echte ID merken. Früher landete bei einem Fehler (z.B. Token
+      // abgelaufen) der Text "undefined" im Speicher, und jeder weitere Sync
+      // lief gegen /gists/undefined ins Leere.
+      if (res.ok && json.id) {
+        state.gistId = json.id;
+        localStorage.setItem(KEYS.gist(state.currentUser), state.gistId);
+      }
     }
     if (res.ok) setSyncStatus('Gespeichert ' + timeStr(), 'var(--success)');
     else setSyncStatus('Fehler beim Speichern', 'var(--danger)');

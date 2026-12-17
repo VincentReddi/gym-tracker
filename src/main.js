@@ -2,7 +2,7 @@
 // steuert die Tab-Navigation und startet die Session.
 
 import { state } from './state.js';
-import { initSync, syncNow } from './sync.js';
+import { initSync, syncNow, pull } from './sync.js';
 import { initAuth, bootSession, enterApp, doLogout, resetGistId, forgetToken } from './auth.js';
 import { renderDashboard, renderHeatmap, setDashMode, renderDashChart } from './views/dashboard.js';
 import { addExercise, deleteExercise, renderExercises } from './views/exercises.js';
@@ -94,7 +94,34 @@ function exitDemo() {
   doLogout();
 }
 
+/**
+ * App kommt aus dem Hintergrund zurück. Auf dem Handy wird die PWA dabei meist
+ * nicht neu geladen – "heute" kann inzwischen ein anderer Tag sein (Datumsfeld,
+ * Heatmap, "vor X Tagen"), und auf anderen Geräten kann geloggt worden sein.
+ */
+function onResume() {
+  if (document.visibilityState !== 'visible' || !state.currentUser) return;
+  if (currentTab === 'log') {
+    // Nicht komplett neu rendern: das würde einen angefangenen Eintrag verwerfen.
+    setTodayDate();
+    renderTodaySummary();
+  } else {
+    renderTab(currentTab);
+  }
+  if (!state.demo) {
+    pull().then((changed) => {
+      if (changed) refreshAfterSync();
+    });
+  }
+}
+
 function wireEvents() {
+  document.addEventListener('visibilitychange', onResume);
+  // iOS stellt Seiten teils aus dem Back-Forward-Cache wieder her, ohne visibilitychange.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) onResume();
+  });
+
   // --- Header / Navigation ---
   document.getElementById('btn-logout').addEventListener('click', doLogout);
   document.querySelector('.tabs').addEventListener('click', (e) => {

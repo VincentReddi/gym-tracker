@@ -4,9 +4,24 @@ import { state, activeExercises, activeWorkouts, statsWorkouts, isLegacy } from 
 import { save } from '../sync.js';
 import { localDS, deDate, toast, escapeHtml } from '../utils.js';
 
+// Kalendertag, an dem das Datumsfeld zuletzt auf "heute" gesetzt wurde.
+let filledOn = null;
+
+/**
+ * Datumsfeld auf heute setzen – beim Betreten des Tabs und wenn die App aus
+ * dem Hintergrund zurückkommt. Ein heute bewusst gewähltes anderes Datum
+ * (Nachtragen) bleibt erhalten. Ist seitdem aber ein neuer Tag angebrochen,
+ * geht es zurück auf heute: Früher blieb das Feld einfach stehen, und ein
+ * Training, das man nach einer Nacht im Hintergrund loggte, landete am Vortag.
+ */
 export function setTodayDate() {
   const d = document.getElementById('log-date');
-  if (!d.value) d.value = localDS(new Date());
+  const today = localDS(new Date());
+  d.max = today;
+  if (!d.value || filledOn !== today) {
+    d.value = today;
+    filledOn = today;
+  }
 }
 
 export function populateLogSelect() {
@@ -91,6 +106,10 @@ export function saveWorkout() {
   const exId = parseInt(document.getElementById('log-exercise').value);
   if (!date || !exId) {
     toast('Datum und Übung wählen!');
+    return;
+  }
+  if (date > localDS(new Date())) {
+    toast('Das Datum liegt in der Zukunft.');
     return;
   }
   const validSets = state.sets.filter(

@@ -108,7 +108,10 @@ export function finishLogin(profile) {
   state.currentUser = name;
   localStorage.setItem(KEYS.currentUser, name);
   state.gistFilename = gistFileFor(name);
-  state.gistId = localStorage.getItem(KEYS.gist(name)) || null;
+  const storedGist = localStorage.getItem(KEYS.gist(name));
+  // Ältere Versionen konnten "undefined" als Gist-ID speichern -> verwerfen.
+  if (storedGist === 'undefined' || storedGist === 'null') localStorage.removeItem(KEYS.gist(name));
+  state.gistId = storedGist && storedGist !== 'undefined' && storedGist !== 'null' ? storedGist : null;
   document.getElementById('header-user').textContent = labelFor(name);
   hideLogin();
   loadLocalForUser(name);
