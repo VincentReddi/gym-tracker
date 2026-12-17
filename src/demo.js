@@ -2,7 +2,7 @@
 // Läuft rein im Speicher — es wird NICHTS in localStorage/Gist geschrieben,
 // d.h. Änderungen sind nach dem Neuladen wieder weg (siehe Guards in sync.js/coach.js).
 
-import { state } from './state.js';
+import { state, emptySettings } from './state.js';
 import { localDS } from './utils.js';
 
 const DEMO_EXERCISES = [
@@ -103,6 +103,7 @@ export function loadDemoData() {
 
   state.exercises = DEMO_EXERCISES.map((e) => ({ ...e, updatedAt: e.id, deleted: false }));
   state.workouts = workouts;
+  state.settings = emptySettings();
 
   // Passende, konsistente KI-Analyse für den Coach (ohne echten API-Aufruf).
   const s = localDS(mon);

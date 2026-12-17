@@ -16,7 +16,14 @@ import {
   renderTodaySummary,
 } from './views/log.js';
 import { populateFilterSelect, renderHistory, deleteWorkout } from './views/history.js';
-import { populateChartSelect, setChartMode, renderChart } from './views/progress.js';
+import {
+  populateChartSelect,
+  setChartMode,
+  renderChart,
+  renderStatsReset,
+  applyStatsReset,
+  undoStatsReset,
+} from './views/progress.js';
 import { maybeShowWhatsNew, dismissWhatsNew } from './whatsnew.js';
 import { renderCoach, renderCoachCard, generateAnalysis } from './coach.js';
 import { loadDemoData } from './demo.js';
@@ -39,6 +46,7 @@ function renderTab(name) {
   } else if (name === 'progress') {
     populateChartSelect();
     renderChart();
+    renderStatsReset();
   }
 }
 
@@ -144,6 +152,8 @@ function wireEvents() {
   document.getElementById('chart-exercise').addEventListener('change', renderChart);
   document.getElementById('btn-weight').addEventListener('click', () => setChartMode('weight'));
   document.getElementById('btn-volume').addEventListener('click', () => setChartMode('volume'));
+  document.getElementById('btn-stats-reset').addEventListener('click', applyStatsReset);
+  document.getElementById('btn-stats-undo').addEventListener('click', undoStatsReset);
 
   // --- KI-Coach ---
   document.getElementById('coach-content').addEventListener('click', (e) => {

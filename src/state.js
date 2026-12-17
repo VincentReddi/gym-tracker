@@ -3,6 +3,13 @@
 // Datenmodell (mit `updatedAt` und Soft-Delete/Tombstone für konfliktfreien Sync):
 //   Übung:   { id, name, muscle, updatedAt, deleted }
 //   Workout: { id, date, exId, sets:[{kg,reps}], updatedAt, deleted }
+//   Einstellungen: { statsSince, updatedAt }
+//
+// `statsSince` ("Neue Geräte seit", YYYY-MM-DD oder null): Trainings VOR diesem
+// Datum bleiben vollständig erhalten und zählen weiter für Heatmap und
+// Trainingstage, fließen aber nicht mehr in Gewichte, Volumen, Bestleistungen
+// und die Vorbelegung beim Loggen ein. Es wird nichts gelöscht – ein Neustart
+// lässt sich jederzeit wieder aufheben.
 //
 // Gelöscht wird nie hart aus dem Array entfernt, sondern als Tombstone markiert
 // (deleted:true, updatedAt:jetzt). So bleibt eine Löschung geräteübergreifend
@@ -13,6 +20,7 @@ export const KEYS = {
   token: 'gym_token',
   exercises: 'gym_exercises',
   workouts: 'gym_workouts',
+  settings: 'gym_settings',
   cacheUser: 'gym_cache_user', // Besitzer des lokalen Caches (verhindert Nutzer-Vermischung)
   gist: (u) => 'gym_gist_' + u,
   activated: (u) => 'gym_activated_' + u,
@@ -21,6 +29,7 @@ export const KEYS = {
 export const state = {
   exercises: [],
   workouts: [],
+  settings: emptySettings(),
   sets: [], // Entwurf im "Loggen"-Tab
   currentUser: null,
   token: localStorage.getItem(KEYS.token) || '',
@@ -31,6 +40,10 @@ export const state = {
   demo: false, // Demo-Modus: nichts wird persistiert/synchronisiert
   demoAnalysis: null,
 };
+
+export function emptySettings() {
+  return { statsSince: null, updatedAt: 0 };
+}
 
 // --- Normalisierung / Rückwärtskompatibilität ---
 // Alte Datensätze haben weder `updatedAt` noch `deleted`. Als Startwert für
@@ -55,9 +68,26 @@ function normWo(w) {
   };
 }
 
+function normSettings(s) {
+  if (!s || typeof s !== 'object') return emptySettings();
+  const since = typeof s.statsSince === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.statsSince) ? s.statsSince : null;
+  return { statsSince: since, updatedAt: Number(s.updatedAt) || 0 };
+}
+
 // --- Selektoren (blenden Tombstones aus) ---
 export const activeExercises = () => state.exercises.filter((e) => !e.deleted);
+/** Alle Trainings – für Heatmap, Trainingstage und den Verlauf. */
 export const activeWorkouts = () => state.workouts.filter((w) => !w.deleted);
+/** Training liegt vor dem Statistik-Neustart (alte Geräte). */
+export const isLegacy = (w) => !!state.settings.statsSince && w.date < state.settings.statsSince;
+/** Nur Trainings seit dem Neustart – für alles, was Gewichte auswertet. */
+export const statsWorkouts = () => activeWorkouts().filter((w) => !isLegacy(w));
+
+/** Statistik ab `date` (YYYY-MM-DD) neu starten, oder mit `null` aufheben. */
+export function setStatsSince(date) {
+  state.settings = { statsSince: date || null, updatedAt: Date.now() };
+}
+
 // Namensauflösung: auch gelöschte Übungen finden (für alte Verlaufseinträge).
 export const exerciseById = (id) => state.exercises.find((e) => e.id === id);
 
@@ -66,6 +96,7 @@ export function persistLocal() {
   if (state.demo) return; // im Demo-Modus nichts speichern
   localStorage.setItem(KEYS.exercises, JSON.stringify(state.exercises));
   localStorage.setItem(KEYS.workouts, JSON.stringify(state.workouts));
+  localStorage.setItem(KEYS.settings, JSON.stringify(state.settings));
   localStorage.setItem(KEYS.cacheUser, state.currentUser || '');
 }
 
@@ -79,9 +110,11 @@ export function loadLocalForUser(user) {
   if (owner && owner === user) {
     state.exercises = JSON.parse(localStorage.getItem(KEYS.exercises) || '[]').map(normEx);
     state.workouts = JSON.parse(localStorage.getItem(KEYS.workouts) || '[]').map(normWo);
+    state.settings = normSettings(JSON.parse(localStorage.getItem(KEYS.settings) || 'null'));
   } else {
     state.exercises = [];
     state.workouts = [];
+    state.settings = emptySettings();
   }
 }
 
@@ -97,7 +130,12 @@ function mergeById(localArr, remoteArr) {
 }
 
 /** Führt entfernte Daten in den lokalen Zustand: pro Datensatz gewinnt das jüngste `updatedAt`. */
-export function mergeInto(remoteExercises, remoteWorkouts) {
+export function mergeInto(remoteExercises, remoteWorkouts, remoteSettings) {
   state.exercises = mergeById(state.exercises.map(normEx), (remoteExercises || []).map(normEx));
   state.workouts = mergeById(state.workouts.map(normWo), (remoteWorkouts || []).map(normWo));
+  // Einstellungen: jüngstes `updatedAt` gewinnt. Fehlen sie im Gist (z.B. weil
+  // ein Gerät mit älterer App-Version gespeichert hat), bleibt der lokale Stand
+  // erhalten und wird beim nächsten Push wieder mitgeschrieben.
+  const remote = normSettings(remoteSettings);
+  if (remote.updatedAt > state.settings.updatedAt) state.settings = remote;
 }

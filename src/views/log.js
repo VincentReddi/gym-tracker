@@ -1,6 +1,6 @@
 // Loggen: Workout mit mehreren Sätzen erfassen.
 
-import { state, activeExercises, activeWorkouts } from '../state.js';
+import { state, activeExercises, activeWorkouts, statsWorkouts, isLegacy } from '../state.js';
 import { save } from '../sync.js';
 import { localDS, deDate, toast, escapeHtml } from '../utils.js';
 
@@ -31,18 +31,23 @@ export function onLogExerciseChange() {
     hidePrefillHint();
     return;
   }
-  const last = activeWorkouts()
+  // Vorbelegung nur aus Trainings seit dem Statistik-Neustart – Gewichte von
+  // den alten Geräten wären hier irreführend.
+  const byNewest = (a, b) => b.date.localeCompare(a.date) || b.id - a.id;
+  const last = statsWorkouts()
     .filter((w) => w.exId === exId)
-    .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id)[0];
+    .sort(byNewest)[0];
   if (last) {
     state.sets = last.sets.map((s) => ({ kg: String(s.kg), reps: String(s.reps) }));
     renderSets();
     showPrefillHint(`↩ Werte vom ${deDate(last.date)} übernommen – anpassen & speichern.`);
-  } else {
-    state.sets = [{ kg: '', reps: '' }];
-    renderSets();
-    hidePrefillHint();
+    return;
   }
+  state.sets = [{ kg: '', reps: '' }];
+  renderSets();
+  const hadOld = activeWorkouts().some((w) => w.exId === exId && isLegacy(w));
+  if (hadOld) showPrefillHint('Erstes Training seit dem Neustart – alte Gewichte werden nicht übernommen.');
+  else hidePrefillHint();
 }
 
 function showPrefillHint(text) {

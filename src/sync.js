@@ -92,22 +92,26 @@ export async function pull() {
     const content = json.files[state.gistFilename]?.content;
     if (!content) return false;
     const data = JSON.parse(content);
-    const before = JSON.stringify([state.exercises, state.workouts]);
-    mergeInto(data.exercises || [], data.workouts || []);
+    const before = JSON.stringify([state.exercises, state.workouts, state.settings]);
+    mergeInto(data.exercises || [], data.workouts || [], data.settings);
     persistLocal();
     setSyncStatus('Geladen ' + timeStr(), 'var(--success)');
-    return JSON.stringify([state.exercises, state.workouts]) !== before;
+    return JSON.stringify([state.exercises, state.workouts, state.settings]) !== before;
   } catch (e) {
     setSyncStatus('Fehler beim Laden', 'var(--danger)');
     return false;
   }
 }
 
-/** Schreibt den kompletten lokalen Stand (inkl. Tombstones) in den Gist. */
+/** Schreibt den kompletten lokalen Stand (inkl. Tombstones und Einstellungen) in den Gist. */
 export async function push() {
   if (!state.token) return;
   setSyncStatus('Speichern...', 'var(--text2)');
-  const data = JSON.stringify({ exercises: state.exercises, workouts: state.workouts }, null, 2);
+  const data = JSON.stringify(
+    { exercises: state.exercises, workouts: state.workouts, settings: state.settings },
+    null,
+    2
+  );
   try {
     let res;
     if (state.gistId) {

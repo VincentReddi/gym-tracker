@@ -109,6 +109,7 @@
         <option value="">Übung wählen</option>
       </select>
       <div class="chart-wrap"><canvas id="dashChart"></canvas></div>
+      <div class="empty" id="dash-chart-empty" style="display:none;padding:1.5rem 0;"></div>
     </div>
 
     <div class="card">
@@ -196,7 +197,20 @@
         <button class="chart-btn" id="btn-volume">Gesamtvolumen</button>
       </div>
       <div class="chart-wrap"><canvas id="progressChart"></canvas></div>
+      <div class="empty" id="chart-empty" style="display:none;padding:1.5rem 0;"></div>
       <div class="grid3" style="margin-top:12px;" id="chart-metrics"></div>
+    </div>
+
+    <!-- Statistik-Neustart: z.B. nach neuen Geräten im Gym -->
+    <div class="card" id="stats-reset-card">
+      <div class="card-header"><span class="card-title">Neue Geräte?</span></div>
+      <div id="stats-reset-status" style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:1rem;"></div>
+      <label for="stats-reset-date">Neue Geräte seit</label>
+      <input type="date" id="stats-reset-date" style="margin-bottom:12px;" />
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" id="btn-stats-reset">Statistik neu starten</button>
+        <button class="btn" id="btn-stats-undo" style="display:none;color:var(--text3);">Neustart aufheben</button>
+      </div>
     </div>
   </div>
 

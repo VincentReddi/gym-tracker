@@ -1,6 +1,6 @@
 // Dashboard: Heatmap, Monatskennzahlen, Fortschritts-Chart, letzte Sessions.
 
-import { state, activeWorkouts, activeExercises, exerciseById } from '../state.js';
+import { state, activeWorkouts, activeExercises, exerciseById, statsWorkouts, isLegacy } from '../state.js';
 import { localDS, deDate, escapeHtml } from '../utils.js';
 
 let dashChartInstance = null;
@@ -8,15 +8,18 @@ let dashChartInstance = null;
 export function renderDashboard() {
   const now = new Date();
   const thisMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-  const workouts = activeWorkouts();
-  const mw = workouts.filter((w) => w.date.startsWith(thisMonth));
+  const inMonth = (w) => w.date.startsWith(thisMonth);
+  // Trainings und Übungen zählen Häufigkeit -> alle Einträge.
+  // Volumen hängt an den Gewichten -> nur seit dem Statistik-Neustart.
+  const mw = activeWorkouts().filter(inMonth);
+  const mwStats = statsWorkouts().filter(inMonth);
   document.getElementById('dash-month-title').textContent = now.toLocaleDateString('de-DE', {
     month: 'long',
     year: 'numeric',
   });
   document.getElementById('dash-total-sessions').textContent = new Set(mw.map((w) => w.date)).size;
   document.getElementById('dash-total-vol').textContent = Math.round(
-    mw.reduce((a, w) => a + w.sets.reduce((b, s) => b + s.kg * s.reps, 0), 0)
+    mwStats.reduce((a, w) => a + w.sets.reduce((b, s) => b + s.kg * s.reps, 0), 0)
   ).toLocaleString('de');
   document.getElementById('dash-total-ex').textContent = new Set(mw.map((w) => w.exId)).size;
   renderHeatmap();
@@ -96,7 +99,9 @@ export function renderHeatmap() {
                 .filter((w) => w.date === c.ds)
                 .map((w) => {
                   const ex = exerciseById(w.exId);
-                  return `${ex ? escapeHtml(ex.name) : '?'} - ${Math.max(...w.sets.map((s) => s.kg))} kg`;
+                  const name = ex ? escapeHtml(ex.name) : '?';
+                  if (isLegacy(w)) return `${name} <span style="opacity:0.6;">· alte Geräte</span>`;
+                  return `${name} - ${Math.max(...w.sets.map((s) => s.kg))} kg`;
                 });
               tipHtml = `<strong>${c.label}</strong>${lines.join('<br>')}`;
             }
@@ -125,13 +130,13 @@ export function renderHeatmap() {
 
 export function populateDashChartSelect() {
   const sel = document.getElementById('dash-chart-exercise');
-  const used = [...new Set(activeWorkouts().map((w) => w.exId))];
+  const used = [...new Set(statsWorkouts().map((w) => w.exId))];
   const exs = activeExercises().filter((e) => used.includes(e.id));
   const prev = sel.value;
   sel.innerHTML =
     '<option value="">Übung wählen</option>' +
     exs.map((e) => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('');
-  if (prev) sel.value = prev;
+  if (prev && exs.some((e) => String(e.id) === prev)) sel.value = prev;
   else if (exs.length) sel.value = exs[0].id;
 }
 
@@ -149,10 +154,12 @@ export function renderDashChart() {
     dashChartInstance.destroy();
     dashChartInstance = null;
   }
-  if (!exId) return;
-  const data = activeWorkouts()
-    .filter((w) => w.exId === exId)
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const data = exId
+    ? statsWorkouts()
+        .filter((w) => w.exId === exId)
+        .sort((a, b) => a.date.localeCompare(b.date))
+    : [];
+  showChartOrHint('dashChart', 'dash-chart-empty', data.length > 0);
   if (!data.length) return;
   const values =
     state.dashChartMode === 'weight'
@@ -182,9 +189,9 @@ export function renderDashChart() {
 
 function renderLastSessions() {
   const el = document.getElementById('dash-last-sessions');
-  const workouts = activeWorkouts();
+  const workouts = statsWorkouts();
   if (!workouts.length) {
-    el.innerHTML = '<div class="empty">Noch kein Training geloggt.</div>';
+    el.innerHTML = `<div class="empty">${emptyStatsText()}</div>`;
     return;
   }
   const lastPerEx = {};
@@ -196,7 +203,7 @@ function renderLastSessions() {
     .map((w) => {
       const ex = exerciseById(w.exId);
       const maxKg = Math.max(...w.sets.map((s) => s.kg));
-      const daysAgo = Math.round((new Date() - new Date(w.date)) / 86400000);
+      const daysAgo = daysSince(w.date);
       const agoStr = daysAgo === 0 ? 'Heute' : daysAgo === 1 ? 'Gestern' : `vor ${daysAgo} Tagen`;
       return `<div class="last-session-card">
       <div>
@@ -211,6 +218,38 @@ function renderLastSessions() {
     </div>`;
     })
     .join('');
+}
+
+/** Ganze Kalendertage seit `ds` (YYYY-MM-DD), in lokaler Zeit gerechnet. */
+function daysSince(ds) {
+  const [y, m, d] = ds.split('-').map(Number);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  // Math.round fängt die Stunde Versatz bei Sommer-/Winterzeit ab.
+  return Math.round((today - new Date(y, m - 1, d)) / 86400000);
+}
+
+/**
+ * Leertext für Auswertungen. Nach einem Statistik-Neustart soll klar sein,
+ * dass die alten Trainings nicht weg sind, sondern nur nicht mehr mitzählen.
+ */
+export function emptyStatsText() {
+  const since = state.settings.statsSince;
+  if (since && activeWorkouts().length) {
+    return `Seit dem Neustart am ${deDate(since)} noch kein Training geloggt.<br><span style="font-size:12px;">Ältere Trainings stehen weiter in Heatmap und Verlauf.</span>`;
+  }
+  return 'Noch kein Training geloggt.';
+}
+
+/** Chart-Fläche zeigen oder stattdessen den Leertext (statt einer leeren Fläche). */
+export function showChartOrHint(canvasId, hintId, hasData) {
+  const wrap = document.getElementById(canvasId)?.closest('.chart-wrap');
+  const hint = document.getElementById(hintId);
+  if (wrap) wrap.style.display = hasData ? '' : 'none';
+  if (hint) {
+    hint.style.display = hasData ? 'none' : 'block';
+    if (!hasData) hint.innerHTML = emptyStatsText();
+  }
 }
 
 /** Gemeinsame Chart.js-Optionen für die Linien-Charts (Dashboard + Fortschritt). */

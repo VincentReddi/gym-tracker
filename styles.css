@@ -103,6 +103,9 @@ select option { background: var(--surface2); }
 
 .log-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
 .log-row:last-child { border-bottom: none; }
+/* Einträge vor dem Statistik-Neustart (alte Geräte): sichtbar, aber zurückgenommen */
+.log-row.legacy > div:first-child, .log-row.legacy > div:last-child > div:first-child { opacity: 0.55; }
+.log-row.legacy .tag { margin-left: 6px; font-size: 10px; vertical-align: middle; }
 .log-name { font-weight: 500; font-size: 14px; margin-bottom: 3px; }
 .log-sets { font-size: 12px; color: var(--text2); }
 .log-date { font-weight: 500; font-size: 13px; color: var(--text); margin-bottom: 2px; }

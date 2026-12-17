@@ -2,7 +2,7 @@
 // Die eigentliche KI läuft über den Cloudflare Worker (siehe worker/README.md),
 // damit der API-Key nie in den Browser gelangt.
 
-import { activeWorkouts, exerciseById, state } from './state.js';
+import { activeWorkouts, exerciseById, isLegacy, state } from './state.js';
 import { localDS, deDate, escapeHtml } from './utils.js';
 
 // >>> Nach dem Deploy des Workers hier die URL eintragen: <<<
@@ -39,7 +39,12 @@ export function canAnalyze(date = new Date()) {
 
 // --- Datenaufbereitung für die KI (kompakt, strukturiert) ---
 export function buildSummary(date = new Date()) {
-  const wk = weekWorkouts(date);
+  // Gewichte nur seit dem Statistik-Neustart auswerten. Liegt die ganze Woche
+  // davor, bleibt sie in sich vergleichbar und wird komplett genommen.
+  const all = weekWorkouts(date);
+  const fresh = all.filter((w) => !isLegacy(w));
+  const useFresh = fresh.length > 0;
+  const wk = useFresh ? fresh : all;
   const byEx = {};
   for (const w of wk) {
     const ex = exerciseById(w.exId);
@@ -70,7 +75,9 @@ export function buildSummary(date = new Date()) {
   return {
     trainingstage: weekTrainingDays(date),
     gesamtvolumen_kg: total(wk),
-    vorwoche_volumen_kg: total(weekWorkouts(prevDate)),
+    vorwoche_volumen_kg: total(
+      useFresh ? weekWorkouts(prevDate).filter((w) => !isLegacy(w)) : weekWorkouts(prevDate)
+    ),
     muskelgruppen_sessions: muskelgruppen,
     uebungen: Object.entries(byEx).map(([name, v]) => ({
       name,

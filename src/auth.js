@@ -12,7 +12,7 @@
 // localStorage des jeweiligen Geräts und kommt nie ins Repository.
 // Für echte Mehrbenutzer-Authentifizierung bräuchte es ein Backend.
 
-import { state, KEYS, loadLocalForUser } from './state.js';
+import { state, KEYS, loadLocalForUser, emptySettings } from './state.js';
 import { cancelPendingSync } from './sync.js';
 import { cap } from './utils.js';
 
@@ -121,6 +121,7 @@ export function doLogout() {
   localStorage.removeItem(KEYS.currentUser);
   state.exercises = [];
   state.workouts = [];
+  state.settings = emptySettings();
   showLogin();
 }
 

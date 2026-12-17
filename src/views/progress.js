@@ -1,13 +1,15 @@
-// Fortschritt: Chart pro Übung (Max-Gewicht oder Volumen) + Kennzahlen.
+// Fortschritt: Chart pro Übung (Max-Gewicht oder Volumen) + Kennzahlen,
+// dazu der Statistik-Neustart ("Neue Geräte seit ...").
 
-import { state, activeWorkouts, activeExercises } from '../state.js';
-import { deDate, escapeHtml } from '../utils.js';
-import { chartOptions } from './dashboard.js';
+import { state, activeWorkouts, activeExercises, statsWorkouts, isLegacy, setStatsSince } from '../state.js';
+import { save } from '../sync.js';
+import { deDate, escapeHtml, localDS, toast } from '../utils.js';
+import { chartOptions, showChartOrHint } from './dashboard.js';
 
 let chartInstance = null;
 
 export function populateChartSelect() {
-  const used = [...new Set(activeWorkouts().map((w) => w.exId))];
+  const used = [...new Set(statsWorkouts().map((w) => w.exId))];
   const sel = document.getElementById('chart-exercise');
   const prev = sel.value;
   sel.innerHTML =
@@ -34,11 +36,14 @@ export function renderChart() {
     chartInstance.destroy();
     chartInstance = null;
   }
+  // Ganz ohne auswertbare Trainings (z.B. direkt nach einem Neustart) statt
+  // einer leeren Chart-Fläche einen erklärenden Hinweis zeigen.
+  showChartOrHint('progressChart', 'chart-empty', statsWorkouts().length > 0);
   if (!exId) {
     metricsEl.innerHTML = '';
     return;
   }
-  const data = activeWorkouts()
+  const data = statsWorkouts()
     .filter((w) => w.exId === exId)
     .sort((a, b) => a.date.localeCompare(b.date));
   if (!data.length) {
@@ -78,4 +83,78 @@ export function renderChart() {
     <div class="metric-card"><div class="metric-label">Durchschnitt</div><div class="metric-val">${avg} kg</div></div>
     <div class="metric-card"><div class="metric-label">Fortschritt</div><div class="metric-val ${diff >= 0 ? 'stat-positive' : 'stat-negative'}">${diff >= 0 ? '+' : ''}${diff} kg</div></div>
   `;
+}
+
+// --- Statistik-Neustart ("Neue Geräte seit ...") ---------------------------
+// Nicht-destruktiv: es wird nur ein Datum gespeichert (state.settings) und mit
+// dem Gist synchronisiert. Ältere Trainings bleiben in Heatmap und Verlauf.
+
+export function renderStatsReset() {
+  const since = state.settings.statsSince;
+  const status = document.getElementById('stats-reset-status');
+  const dateInput = document.getElementById('stats-reset-date');
+  const resetBtn = document.getElementById('btn-stats-reset');
+  const undoBtn = document.getElementById('btn-stats-undo');
+  if (!status) return;
+
+  const today = localDS(new Date());
+  dateInput.max = today;
+  dateInput.value = since || today;
+
+  if (since) {
+    const n = activeWorkouts().filter(isLegacy).length;
+    status.innerHTML = `Statistik zählt seit <b style="color:var(--text);">${deDate(since)}</b>.
+      ${n} ältere ${n === 1 ? 'Eintrag bleibt' : 'Einträge bleiben'} in Heatmap und Verlauf,
+      ${n === 1 ? 'zählt' : 'zählen'} aber nicht mehr für Gewichte, Volumen und Bestleistungen.`;
+    resetBtn.textContent = 'Datum ändern';
+    undoBtn.style.display = '';
+  } else {
+    status.innerHTML = `Neue Geräte im Gym? Dann sind alte Gewichte nicht mehr vergleichbar.
+      Starte Gewichte, Volumen und Bestleistungen ab einem Datum neu — deine
+      <b style="color:var(--text);">Übungen</b> und alle <b style="color:var(--text);">Trainingstage in der Heatmap</b> bleiben erhalten.`;
+    resetBtn.textContent = 'Statistik neu starten';
+    undoBtn.style.display = 'none';
+  }
+}
+
+function refreshAfterStatsChange() {
+  populateChartSelect();
+  renderChart();
+  renderStatsReset();
+}
+
+export function applyStatsReset() {
+  const date = document.getElementById('stats-reset-date').value;
+  if (!date) {
+    toast('Datum wählen!');
+    return;
+  }
+  if (date > localDS(new Date())) {
+    toast('Das Datum darf nicht in der Zukunft liegen.');
+    return;
+  }
+  if (date === state.settings.statsSince) {
+    toast('Die Statistik zählt bereits ab diesem Tag.');
+    return;
+  }
+  const n = activeWorkouts().filter((w) => w.date < date).length;
+  const ok = confirm(
+    `Statistik ab ${deDate(date)} neu starten?\n\n` +
+      `${n} ältere ${n === 1 ? 'Eintrag bleibt' : 'Einträge bleiben'} in Heatmap und Verlauf erhalten, ` +
+      `${n === 1 ? 'zählt' : 'zählen'} aber nicht mehr für Gewichte, Volumen und Bestleistungen.\n\n` +
+      'Es wird nichts gelöscht – lässt sich jederzeit rückgängig machen.'
+  );
+  if (!ok) return;
+  setStatsSince(date);
+  save();
+  refreshAfterStatsChange();
+  toast('Statistik neu gestartet!');
+}
+
+export function undoStatsReset() {
+  if (!confirm('Neustart aufheben? Alle alten Gewichte zählen dann wieder für die Statistik.')) return;
+  setStatsSince(null);
+  save();
+  refreshAfterStatsChange();
+  toast('Neustart aufgehoben.');
 }

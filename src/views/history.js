@@ -1,6 +1,6 @@
 // Verlauf: alle Trainingseinträge, filterbar nach Übung, einzeln löschbar.
 
-import { state, activeWorkouts, activeExercises, exerciseById } from '../state.js';
+import { state, activeWorkouts, activeExercises, exerciseById, isLegacy } from '../state.js';
 import { save } from '../sync.js';
 import { deDate, toast, escapeHtml } from '../utils.js';
 
@@ -28,9 +28,13 @@ export function renderHistory() {
       const ex = exerciseById(w.exId);
       const vol = Math.round(w.sets.reduce((a, s) => a + s.kg * s.reps, 0));
       const maxKg = Math.max(...w.sets.map((s) => s.kg));
-      return `<div class="log-row">
+      // Einträge vor dem Statistik-Neustart bleiben sichtbar, aber markiert.
+      const legacy = isLegacy(w);
+      return `<div class="log-row${legacy ? ' legacy' : ''}">
       <div>
-        <div class="log-name">${ex ? escapeHtml(ex.name) : 'Gelöschte Übung'}</div>
+        <div class="log-name">${ex ? escapeHtml(ex.name) : 'Gelöschte Übung'}${
+          legacy ? ' <span class="tag" title="Vor dem Statistik-Neustart – zählt nicht mehr für Gewichte und Bestleistungen">alte Geräte</span>' : ''
+        }</div>
         <div class="log-sets">${w.sets.map((s) => s.kg + 'kg x ' + s.reps).join(' | ')}</div>
       </div>
       <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">
