@@ -62,6 +62,7 @@ export function showWhatsNew() {
       </li>`
   ).join('');
   document.getElementById('whatsnew-screen').style.display = 'flex';
+  list.scrollTop = 0;
   return true;
 }
 
