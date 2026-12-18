@@ -5,7 +5,7 @@
 import { activeWorkouts, exerciseById, isLegacy, setCoachResult, state } from './state.js';
 import { pull, save } from './sync.js';
 import { MUSCLES, setsByMuscle } from './muscles.js';
-import { localDS, deDate, escapeHtml } from './utils.js';
+import { localDS, deDate, escapeHtml, workVolume, workMax } from './utils.js';
 
 // >>> Nach dem Deploy des Workers hier die URL eintragen: <<<
 export const AI_ENDPOINT = 'https://sunny-coyote-9490.vincentreddi.deno.net'; // Deno-Deploy-Proxy
@@ -52,8 +52,8 @@ export function buildSummary(date = new Date()) {
     const ex = exerciseById(w.exId);
     const name = ex ? ex.name : 'Unbekannt';
     const muscle = ex ? ex.muscle : '—';
-    const vol = w.sets.reduce((a, s) => a + s.kg * s.reps, 0);
-    const max = Math.max(...w.sets.map((s) => s.kg));
+    const vol = workVolume(w);
+    const max = workMax(w);
     if (!byEx[name]) {
       byEx[name] = { muskelgruppe: muscle, sessions: 0, volumen: 0, maxGewicht: 0, tage: [] };
     }
@@ -69,7 +69,7 @@ export function buildSummary(date = new Date()) {
   }
 
   const total = (list) =>
-    Math.round(list.reduce((a, w) => a + w.sets.reduce((b, s) => b + s.kg * s.reps, 0), 0));
+    Math.round(list.reduce((a, w) => a + workVolume(w), 0));
 
   const prevDate = new Date(date);
   prevDate.setDate(prevDate.getDate() - 7);

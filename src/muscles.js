@@ -329,7 +329,9 @@ export function setsByMuscle(workouts, exerciseById) {
     const ex = exerciseById(w.exId);
     if (!ex) continue;
     const m = musclesFor(ex);
-    const n = w.sets.length;
+    // Aufwärmsätze zählen nicht (siehe utils.js workSets)
+    const n = (w.sets || []).filter((s) => !s.warmup).length;
+    if (!n) continue;
     const add = (muscle, factor) => {
       sets[muscle] = (sets[muscle] || 0) + n * factor;
       const per = (byExercise[muscle] = byExercise[muscle] || {});

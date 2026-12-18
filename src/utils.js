@@ -42,3 +42,24 @@ export function toast(msg) {
     t.style.transform = 'translateY(8px)';
   }, 2200);
 }
+
+// --- Sätze ---------------------------------------------------------------
+// Ein Satz kann als Aufwärmsatz markiert sein ({ kg, reps, warmup: true }).
+// Aufwärmsätze werden gespeichert und angezeigt, zählen aber nirgends mit:
+// nicht für Volumen, Max-Gewicht, Bestleistungen, Muskel-Karte oder Coach.
+
+/** Arbeitssätze eines Eintrags (ohne Aufwärmsätze). */
+export function workSets(w) {
+  return (w.sets || []).filter((s) => !s.warmup);
+}
+
+/** Volumen (kg × Wdh.) der Arbeitssätze. */
+export function workVolume(w) {
+  return workSets(w).reduce((a, s) => a + s.kg * s.reps, 0);
+}
+
+/** Höchstes Gewicht der Arbeitssätze (0, falls keine). */
+export function workMax(w) {
+  const kg = workSets(w).map((s) => s.kg);
+  return kg.length ? Math.max(...kg) : 0;
+}

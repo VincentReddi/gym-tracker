@@ -22,6 +22,10 @@ const NOTES = [
     text: 'Neue Übungen: Die Muskeln werden automatisch erkannt – bei unbekannten Namen per KI (20× pro Monat). Tipp auf eine Übung, um sie anzupassen.',
   },
   {
+    icon: '🔥',
+    text: 'Aufwärmsätze: Beim Loggen auf die Satznummer tippen macht ein „W" daraus – der Satz wird gespeichert, zählt aber nicht für Volumen, Bestleistungen und Muskel-Karte.',
+  },
+  {
     icon: '⚙️',
     text: 'Neue Einstellungen (Zahnrad oben rechts): Übungen einzeln neu starten – z. B. nach neuen Geräten. Verlauf und Heatmap bleiben.',
   },

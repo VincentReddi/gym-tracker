@@ -2,7 +2,7 @@
 // Neu gestartete Übungen (Einstellungen) zählen erst ab ihrem Neustart.
 
 import { state, activeWorkouts, activeExercises, statsWorkouts } from '../state.js';
-import { deDate, escapeHtml } from '../utils.js';
+import { deDate, escapeHtml, workVolume, workMax } from '../utils.js';
 import { chartOptions, showChartOrHint, restartHint } from './dashboard.js';
 
 let chartInstance = null;
@@ -57,8 +57,8 @@ export function renderChart() {
   }
   const values =
     state.chartMode === 'weight'
-      ? data.map((w) => Math.max(...w.sets.map((s) => s.kg)))
-      : data.map((w) => Math.round(w.sets.reduce((a, s) => a + s.kg * s.reps, 0)));
+      ? data.map((w) => workMax(w))
+      : data.map((w) => Math.round(workVolume(w)));
   chartInstance = new window.Chart(ctx, {
     type: 'line',
     data: {

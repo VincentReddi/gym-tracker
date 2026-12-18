@@ -20,6 +20,7 @@ import {
   onLogExerciseChange,
   addSet,
   removeSet,
+  toggleWarmup,
   saveWorkout,
   renderTodaySummary,
 } from './views/log.js';
@@ -185,8 +186,10 @@ function wireEvents() {
     }
   });
   setsC.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-action="del-set"]');
-    if (btn) removeSet(parseInt(btn.dataset.index));
+    const del = e.target.closest('[data-action="del-set"]');
+    if (del) return removeSet(parseInt(del.dataset.index));
+    const warm = e.target.closest('[data-action="toggle-warmup"]');
+    if (warm) toggleWarmup(parseInt(warm.dataset.index));
   });
 
   // --- Verlauf ---

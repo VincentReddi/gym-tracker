@@ -2,7 +2,7 @@
 
 import { state, activeExercises, activeWorkouts, statsWorkouts, isLegacy } from '../state.js';
 import { save } from '../sync.js';
-import { localDS, deDate, toast, escapeHtml } from '../utils.js';
+import { localDS, deDate, toast, escapeHtml, workSets, workVolume } from '../utils.js';
 
 // Kalendertag, an dem das Datumsfeld zuletzt auf "heute" gesetzt wurde.
 let filledOn = null;
@@ -53,7 +53,8 @@ export function onLogExerciseChange() {
     .filter((w) => w.exId === exId)
     .sort(byNewest)[0];
   if (last) {
-    state.sets = last.sets.map((s) => ({ kg: String(s.kg), reps: String(s.reps) }));
+    // Aufwärmsätze vom letzten Mal bleiben als solche markiert
+    state.sets = last.sets.map((s) => ({ kg: String(s.kg), reps: String(s.reps), warmup: !!s.warmup }));
     renderSets();
     showPrefillHint(`↩ Werte vom ${deDate(last.date)} übernommen – anpassen & speichern.`);
     return;
@@ -82,17 +83,27 @@ export function addSet() {
   renderSets();
 }
 
+/** Satz als Aufwärmsatz markieren bzw. wieder zum Arbeitssatz machen. */
+export function toggleWarmup(i) {
+  if (!state.sets[i]) return;
+  state.sets[i].warmup = !state.sets[i].warmup;
+  renderSets();
+}
+
 export function removeSet(i) {
   state.sets.splice(i, 1);
   renderSets();
 }
 
 export function renderSets() {
+  let n = 0; // Arbeitssätze zählen weiter, Aufwärmsätze heißen "W"
   document.getElementById('sets-container').innerHTML = state.sets
     .map(
       (s, i) =>
-        `<div class="set-grid">
-      <div class="set-num">${i + 1}</div>
+        `<div class="set-grid${s.warmup ? ' is-warm' : ''}">
+      <button type="button" class="set-num${s.warmup ? ' warm' : ''}" data-action="toggle-warmup" data-index="${i}"
+        title="${s.warmup ? 'Aufwärmsatz – zählt nicht mit. Tippen für Arbeitssatz' : 'Tippen, um als Aufwärmsatz zu markieren'}"
+        aria-label="${s.warmup ? 'Aufwärmsatz' : 'Satz ' + (n + 1)}">${s.warmup ? 'W' : ++n}</button>
       <input type="number" inputmode="decimal" min="0" step="0.5" value="${s.kg}" placeholder="kg" data-set-index="${i}" data-set-field="kg" />
       <input type="number" inputmode="numeric" min="0" value="${s.reps}" placeholder="Reps" data-set-index="${i}" data-set-field="reps" />
       <button class="btn-ghost" data-action="del-set" data-index="${i}">×</button>
@@ -119,12 +130,20 @@ export function saveWorkout() {
     toast('Mindestens einen gültigen Satz eingeben!');
     return;
   }
+  if (validSets.every((s) => s.warmup)) {
+    toast('Mindestens ein Arbeitssatz – nur Aufwärmen zählt nicht als Training.');
+    return;
+  }
   const now = Date.now();
   state.workouts.push({
     id: now,
     date,
     exId,
-    sets: validSets.map((s) => ({ kg: parseFloat(s.kg), reps: parseInt(s.reps) })),
+    sets: validSets.map((s) => {
+      const set = { kg: parseFloat(s.kg), reps: parseInt(s.reps) };
+      if (s.warmup) set.warmup = true;
+      return set;
+    }),
     updatedAt: now,
     deleted: false,
   });
@@ -145,11 +164,15 @@ export function renderTodaySummary() {
     return;
   }
   el.style.display = 'block';
-  const totalSets = todayW.reduce((a, w) => a + w.sets.length, 0);
-  const totalVol = Math.round(todayW.reduce((a, w) => a + w.sets.reduce((b, s) => b + s.kg * s.reps, 0), 0));
-  const maxWeight = Math.max(...todayW.flatMap((w) => w.sets.map((s) => s.kg)));
+  // Nur Arbeitssätze zählen; Aufwärmsätze werden daneben genannt
+  const totalSets = todayW.reduce((a, w) => a + workSets(w).length, 0);
+  const warmups = todayW.reduce((a, w) => a + w.sets.length - workSets(w).length, 0);
+  const totalVol = Math.round(todayW.reduce((a, w) => a + workVolume(w), 0));
+  const maxWeight = Math.max(0, ...todayW.flatMap((w) => workSets(w).map((s) => s.kg)));
   document.getElementById('today-metrics').innerHTML = `
-    <div class="metric-card"><div class="metric-label">Sätze</div><div class="metric-val">${totalSets}</div></div>
+    <div class="metric-card"><div class="metric-label">Sätze</div><div class="metric-val">${totalSets}</div>${
+      warmups ? `<div class="metric-sub">+ ${warmups} Aufwärm${warmups === 1 ? 'satz' : 'sätze'}</div>` : ''
+    }</div>
     <div class="metric-card"><div class="metric-label">Volumen (kg)</div><div class="metric-val">${totalVol.toLocaleString('de')}</div></div>
     <div class="metric-card"><div class="metric-label">Max. Gewicht</div><div class="metric-val">${maxWeight} kg</div></div>
   `;

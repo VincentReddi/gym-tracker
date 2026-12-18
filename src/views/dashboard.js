@@ -1,7 +1,7 @@
 // Dashboard: Heatmap, Monatskennzahlen, Fortschritts-Chart, letzte Sessions.
 
 import { state, activeWorkouts, activeExercises, exerciseById, statsWorkouts, isLegacy, restartOf } from '../state.js';
-import { localDS, deDate, escapeHtml } from '../utils.js';
+import { localDS, deDate, escapeHtml, workVolume, workMax } from '../utils.js';
 
 let dashChartInstance = null;
 
@@ -19,7 +19,7 @@ export function renderDashboard() {
   });
   document.getElementById('dash-total-sessions').textContent = new Set(mw.map((w) => w.date)).size;
   document.getElementById('dash-total-vol').textContent = Math.round(
-    mwStats.reduce((a, w) => a + w.sets.reduce((b, s) => b + s.kg * s.reps, 0), 0)
+    mwStats.reduce((a, w) => a + workVolume(w), 0)
   ).toLocaleString('de');
   document.getElementById('dash-total-ex').textContent = new Set(mw.map((w) => w.exId)).size;
   renderHeatmap();
@@ -101,7 +101,7 @@ export function renderHeatmap() {
                   const ex = exerciseById(w.exId);
                   const name = ex ? escapeHtml(ex.name) : '?';
                   if (isLegacy(w)) return `${name} <span style="opacity:0.6;">· vor Neustart</span>`;
-                  return `${name} - ${Math.max(...w.sets.map((s) => s.kg))} kg`;
+                  return `${name} - ${workMax(w)} kg`;
                 });
               tipHtml = `<strong>${c.label}</strong>${lines.join('<br>')}`;
             }
@@ -164,8 +164,8 @@ export function renderDashChart() {
   if (!data.length) return;
   const values =
     state.dashChartMode === 'weight'
-      ? data.map((w) => Math.max(...w.sets.map((s) => s.kg)))
-      : data.map((w) => Math.round(w.sets.reduce((a, s) => a + s.kg * s.reps, 0)));
+      ? data.map((w) => workMax(w))
+      : data.map((w) => Math.round(workVolume(w)));
   dashChartInstance = new window.Chart(ctx, {
     type: 'line',
     data: {
@@ -203,13 +203,13 @@ function renderLastSessions() {
     .sort((a, b) => b.date.localeCompare(a.date))
     .map((w) => {
       const ex = exerciseById(w.exId);
-      const maxKg = Math.max(...w.sets.map((s) => s.kg));
+      const maxKg = workMax(w);
       const daysAgo = daysSince(w.date);
       const agoStr = daysAgo === 0 ? 'Heute' : daysAgo === 1 ? 'Gestern' : `vor ${daysAgo} Tagen`;
       return `<div class="last-session-card">
       <div>
         <div class="ls-name">${ex ? escapeHtml(ex.name) : 'Gelöschte Übung'} <span class="tag" style="margin-left:4px;">${ex ? escapeHtml(ex.muscle) : ''}</span></div>
-        <div class="ls-sets">${w.sets.map((s, i) => `<span style="color:var(--text3);margin-right:6px;">S${i + 1}</span>${s.kg} kg × ${s.reps} Reps`).join('<br>')}</div>
+        <div class="ls-sets">${setLines(w)}</div>
       </div>
       <div class="ls-right">
         <div class="ls-date">${agoStr}</div>
@@ -257,6 +257,18 @@ export function showChartOrHint(canvasId, hintId, hasData, text = null) {
     hint.style.display = hasData ? 'none' : 'block';
     if (!hasData) hint.innerHTML = text || emptyStatsText();
   }
+}
+
+/** Satzliste "W  20 kg × 12 · S1 60 kg × 10 ..." – Aufwärmsätze als W, gedimmt. */
+function setLines(w) {
+  let n = 0;
+  return w.sets
+    .map((s) =>
+      s.warmup
+        ? `<span class="set-warm"><span style="margin-right:6px;">W</span>${s.kg} kg × ${s.reps} Reps</span>`
+        : `<span style="color:var(--text3);margin-right:6px;">S${++n}</span>${s.kg} kg × ${s.reps} Reps`
+    )
+    .join('<br>');
 }
 
 /** Gemeinsame Chart.js-Optionen für die Linien-Charts (Dashboard + Fortschritt). */
