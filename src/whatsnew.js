@@ -7,7 +7,7 @@ const SEEN_KEY = 'gym_seen_version';
 const NOTES = [
   {
     icon: '🫀',
-    text: 'Muskel-Karte auf dem Dashboard: welche Muskeln wie viel bekommen. Grün heißt 10–20 Sätze pro Woche – laut Studienlage der optimale Bereich.',
+    text: 'Muskel-Karte auf dem Dashboard: welche Muskeln wie viel bekommen. Grün heißt 10–20 Sätze pro Woche – laut Studienlage der übliche Zielbereich für Muskelaufbau.',
   },
   {
     icon: '🎯',

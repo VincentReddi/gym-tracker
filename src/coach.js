@@ -76,20 +76,13 @@ export function buildSummary(date = new Date()) {
 
   // Sätze pro Muskel dieser Woche (alle Trainings – Sätze hängen nicht an
   // den Geräten). Alle Muskeln mit 0, damit die KI sieht, was fehlte.
-  const { sets, direct } = setsByMuscle(all, exerciseById);
+  const { sets } = setsByMuscle(all, exerciseById);
   const muskel_saetze = {};
-  const nur_mittrainiert = [];
-  for (const [key, m] of Object.entries(MUSCLES)) {
-    const n = Math.round((sets[key] || 0) * 2) / 2;
-    muskel_saetze[m.label] = n;
-    // Wie in der Muskel-Karte: nur nebenbei mittrainiert und unter 10 -> kein Mangel
-    if (n > 0 && n < 10 && !direct[key]) nur_mittrainiert.push(m.label);
-  }
+  for (const [key, m] of Object.entries(MUSCLES)) muskel_saetze[m.label] = Math.round((sets[key] || 0) * 2) / 2;
 
   return {
     ziel: state.settings.goal || '',
     muskel_saetze,
-    nur_mittrainiert,
     trainingstage: weekTrainingDays(date),
     gesamtvolumen_kg: total(wk),
     vorwoche_volumen_kg: total(

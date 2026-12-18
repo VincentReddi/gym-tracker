@@ -24,15 +24,20 @@ export const MUSCLES = {
   frontDelts: { label: 'Vordere Schulter', parts: ['frontDeltoid'], overlay: true },
   sideDelts: { label: 'Seitliche Schulter', parts: ['deltoids'] },
   rearDelts: { label: 'Hintere Schulter', parts: ['rearDeltoid'], overlay: true },
-  traps: { label: 'Nacken (Trapez)', parts: ['trapezius'] },
+  // Oberer Trapez (Nacken). Mittlerer/unterer Trapez liegen in der Grafik im
+  // Bereich "Oberer Rücken" und werden dort mitgezählt (Rudern, Face Pulls ...).
+  traps: { label: 'Nacken (oberer Trapez)', parts: ['trapezius'] },
   lats: { label: 'Latissimus', parts: ['upperBack'] },
+  // Mittlerer/unterer Trapez, Rhomboiden, Rotatorenmanschette
   midBack: { label: 'Oberer Rücken', parts: ['rhomboids', 'rotatorCuff'] },
   lowerBack: { label: 'Unterer Rücken', parts: ['lowerBack'] },
   biceps: { label: 'Bizeps', parts: ['biceps'] },
   triceps: { label: 'Trizeps', parts: ['triceps'] },
   forearms: { label: 'Unterarme', parts: ['forearm'] },
   abs: { label: 'Bauch', parts: ['abs'] },
-  obliques: { label: 'Seitlicher Bauch', parts: ['obliques', 'serratus'] },
+  // Nur die schrägen Bauchmuskeln. Der Sägemuskel (Serratus) bewegt das
+  // Schulterblatt und gehört nicht zum Bauch – er wird nicht gezählt.
+  obliques: { label: 'Seitlicher Bauch', parts: ['obliques'] },
   glutes: { label: 'Po', parts: ['gluteal'] },
   quads: { label: 'Oberschenkel vorne', parts: ['quadriceps'] },
   hamstrings: { label: 'Oberschenkel hinten', parts: ['hamstring'] },
@@ -109,17 +114,22 @@ export function cleanSelection(sel, source) {
 // - Pelland et al. 2025: Zuwachs steigt mit dem Volumen, aber mit deutlich
 //   abnehmendem Ertrag – über ~20 bringt jeder weitere Satz wenig.
 // Mehr als 20 ist also nicht schädlich, aber selten nötig. Grün heißt deshalb
-// 10–20 ("optimal"), darüber bleibt es grün mit eigenem Ton.
+// 10–20 ("Zielbereich" – ein einzelnes "Optimum" gibt die fließend
+// abflachende Kurve nicht her), darüber bleibt es grün mit eigenem Ton.
+// Einsteiger wachsen oft schon mit 5–9 Sätzen gut, zum Erhalten reicht meist
+// deutlich weniger – deshalb heißen die unteren Stufen nicht "Mangel".
 //
 // Kleine Muskeln (Unterarme, Nacken, Waden, Bauch ...): Einen eigenen, belegten
 // Wochenwert gibt es für sie nicht – die Empfehlungen oben sind über Muskeln
 // gemittelt, gemessen vor allem an Oberschenkeln, Brust, Bizeps und Trizeps.
-// Dazu gilt: Nur mittrainierte Muskeln wachsen teils weniger als der
-// Hauptmuskel. Statt einen Wert zu erfinden, unterscheidet die App deshalb:
-// Ein Muskel, der im Zeitraum NUR nebenbei mittrainiert wurde und unter 10
-// Sätzen bleibt, gilt nicht als "wenig", sondern als "nur mittrainiert"
-// (neutral). Kommt er auch so auf 10+, zählt er normal – die fraktionale
-// Zählung sagt laut Pelland et al. das Wachstum am besten voraus.
+// Statt einen Wert zu erfinden, gilt für alle Muskeln dieselbe Skala – mit
+// einer Ausnahme für drei typische HILFSMUSKELN, die meist nur nebenbei
+// mitarbeiten und selten ein eigenes Ziel sind: Unterarme, oberer Trapez,
+// vordere Schulter. Sie erscheinen unter 10 Sätzen ruhig in Oliv statt in
+// Warnfarben, ab 10 normal grün. Die Regel hängt bewusst NICHT daran, ob
+// direkt trainiert wurde – sonst würde ein zusätzlicher direkter Satz die
+// Anzeige verschlechtern (oliv -> gelb), und große Muskeln wie die
+// Oberschenkel hinten würden bei reinem Mittraining fälschlich "kein Mangel".
 //
 // Was es für einzelne kleine Muskeln gibt (Stand Dez. 2026):
 // - Waden: Kassiano et al. 2024 (Int J Sports Med): 12 Sätze/Woche brachten am
@@ -127,29 +137,38 @@ export function cleanSelection(sel, source) {
 // - Mittraining wirkt, aber schwächer: Rudern ließ die Armbeuger etwa halb so
 //   stark wachsen wie Curls (≈5 % vs. 11 %) – stützt den Faktor 0,5. Gentil et
 //   al. 2013/2015: Curls zusätzlich zum Latzug brachten keinen Mehrzuwachs.
+//   (Korrektur: Die Studie an Trainierten 2015 ist de França et al., Appl
+//   Physiol Nutr Metab, Gentil Ko-Autor. Die Curls-vs-Rudern-Studie ist laut
+//   Gegenprüfung Mannarino et al. 2021, J Strength Cond Res.)
+// - Gegengewicht: Für manche Muskeln bringt Isolation klar mehr, z. B. den
+//   langen Trizepskopf (Überkopf-Übungen) gegenüber Bankdrücken allein.
+// - Kniebeugen lassen die Oberschenkel hinten praktisch nicht wachsen (Kubo
+//   et al. 2019) – sie zählen dort deshalb auch nicht mit.
+// - Reine Haltearbeit (Unterarme beim Rudern, unterer Rücken bei Kniebeugen)
+//   wird bewusst nicht gezählt: statische Belastung bringt deutlich weniger
+//   Wachstum als Bewegung, pauschal 0,5 würde sie überschätzen.
 // - Unterarme, Bauch, Nacken: keine Studie gefunden, die Satzzahlen vergleicht.
 //   Es kursieren nur Trainer-Schätzungen; die übernimmt die App nicht als Norm.
 export const ZONES = [
   { key: 'none', from: 0, label: 'nicht trainiert', color: '#2a2a2a' },
-  { key: 'low', from: 0.01, label: 'wenig', range: 'unter 5', color: '#8a3b1a' },
-  { key: 'mid', from: 5, label: 'ausbaufähig', range: '5–9', color: '#d49a12' },
-  { key: 'optimal', from: 10, label: 'optimal', range: '10–20', color: '#c8ff00' },
-  { key: 'high', from: 20.01, label: 'sehr viel', range: 'über 20', color: '#4dff91' },
+  { key: 'low', from: 0.01, label: 'wenig für Aufbau', range: 'unter 5', color: '#8a3b1a' },
+  { key: 'mid', from: 5, label: 'solider Reiz', range: '5–9', color: '#d49a12' },
+  { key: 'optimal', from: 10, label: 'Zielbereich', range: '10–20', color: '#c8ff00' },
+  { key: 'high', from: 20.01, label: 'hohes Volumen', range: 'über 20', color: '#4dff91' },
 ];
 
-/**
- * Ruhige Darstellung für Muskeln, die nur nebenbei mittrainiert wurden –
- * dasselbe gedämpfte Oliv wie "mittrainiert" im Muskel-Editor, damit Karte
- * und Editor dieselbe Farbe für dasselbe benutzen.
- */
-export const INDIRECT_ZONE = { key: 'indirect', label: 'nur mittrainiert', color: '#5f7a0a' };
+/** Typische Hilfsmuskeln – siehe Kommentar oben. */
+export const HELPER_MUSCLES = ['forearms', 'traps', 'frontDelts'];
 
 /**
- * Zone eines Muskels: `perWeek` = Sätze pro Woche (fraktional), `direct` =
- * davon direkte Sätze als Hauptmuskel. Nur mittrainiert und unter 10 -> neutral.
+ * Ruhige Darstellung für Hilfsmuskeln unter 10 Sätzen – dasselbe gedämpfte
+ * Oliv wie "mittrainiert" im Muskel-Editor.
  */
-export function zoneForMuscle(perWeek, direct) {
-  if (perWeek > 0 && !(direct > 0) && perWeek < 10) return INDIRECT_ZONE;
+export const HELPER_ZONE = { key: 'helper', label: 'Hilfsmuskel', range: 'Hilfsmuskel unter 10', color: '#5f7a0a' };
+
+/** Zone eines Muskels (`key`) bei `perWeek` Sätzen pro Woche. Immer monoton: mehr Sätze -> nie schlechter. */
+export function zoneForMuscle(perWeek, key) {
+  if (HELPER_MUSCLES.includes(key) && perWeek > 0 && perWeek < 10) return HELPER_ZONE;
   return zoneFor(perWeek);
 }
 
@@ -172,28 +191,39 @@ const RULES = [
   { re: /reverse ?(butterfly|fly|flys)|face ?pull|hintere schulter|rear ?delt/, p: ['rearDelts', 'midBack'], s: ['traps'] },
   { re: /butterfly|fliegende|\bflys?\b|pec ?deck/, groups: ['Rücken', 'Schultern'], p: ['rearDelts', 'midBack'], s: ['traps'] },
   { re: /butterfly|fliegende|\bflys?\b|pec ?deck|cable ?cross|crossover|kabelzug ?brust/, p: ['chest'], s: ['frontDelts'] },
-  { re: /ueberzu|pull ?over/, p: ['lats'], s: ['chest', 'triceps'] },
+  // Überzüge: Kurzhantel-Varianten fordern die Brust mindestens so stark wie
+  // den Lat (Marchetti & Uchida 2011). Unter "Brust" angelegt -> Brust zuerst.
+  { re: /ueberzu|pull ?over/, groups: ['Brust'], p: ['chest'], s: ['lats'] },
+  { re: /ueberzu|pull ?over/, p: ['lats'], s: ['chest'] },
   { re: /seitlich\w* hyperext|side hyperext/, p: ['obliques'], s: ['lowerBack'] },
-  { re: /hyperext|rueckenstreck|back ?extension/, p: ['lowerBack'], s: ['glutes', 'hamstrings'] },
+  // Mit geradem Rücken strecken vor allem Po und Oberschenkel hinten die Hüfte.
+  { re: /hyperext|rueckenstreck|back ?extension/, p: ['lowerBack', 'glutes'], s: ['hamstrings'] },
 
   // Hüfte / Beine (vor allgemeinem "Curl", "Kreuzheben", "Squat")
-  { re: /rumaen|romanian|\brdls?\b|gestreckt\w* (kreuzheben|beine)|stiff ?leg/, p: ['hamstrings', 'glutes'], s: ['lowerBack'] },
-  { re: /kreuzheben|deadlift/, p: ['hamstrings', 'glutes', 'lowerBack'], s: ['quads', 'traps', 'forearms'] },
-  { re: /hip ?thrust|glute ?bridge|beckenheb|\bbridge\b/, p: ['glutes'], s: ['hamstrings'] },
+  // Der große Adduktor ist ein kräftiger Hüftstrecker und arbeitet beim Beugen mit.
+  { re: /rumaen|romanian|\brdls?\b|gestreckt\w* (kreuzheben|beine)|stiff ?leg/, p: ['hamstrings', 'glutes'], s: ['lowerBack', 'adductors'] },
+  { re: /kreuzheben|deadlift/, p: ['hamstrings', 'glutes', 'lowerBack'], s: ['quads', 'adductors'] },
+  // Hip Thrust: Knie gebeugt -> Oberschenkel hinten verkürzt und wenig gefordert.
+  { re: /hip ?thrust|glute ?bridge|beckenheb|\bbridge\b/, p: ['glutes'], s: ['adductors'] },
   { re: /kickback|kick ?back/, groups: ['Beine'], p: ['glutes'], s: ['hamstrings'] },
   { re: /abdukt|abduct/, p: ['glutes'] },
   { re: /addukt|adduct/, p: ['adductors'] },
   { re: /beinstreck|leg ?extension/, p: ['quads'] },
   { re: /beinbeug|leg ?curl|hamstring ?curl/, p: ['hamstrings'] },
   { re: /wade|calf|calves/, p: ['calves'] },
-  { re: /bulgar|split ?squat|ausfallschritt|lunge|step ?up/, p: ['quads', 'glutes'], s: ['adductors', 'hamstrings'] },
-  { re: /front ?squat|frontkniebeuge/, p: ['quads'], s: ['glutes', 'abs'] },
-  { re: /goblet/, p: ['quads', 'glutes'], s: ['adductors', 'abs'] },
+  // Kniebeugen-Muster einheitlich: Oberschenkel vorne + Po, Adduktoren mit.
+  // Oberschenkel hinten wachsen dabei praktisch nicht (Kubo et al. 2019);
+  // Haltearbeit von Rumpf/Rücken wird nicht gezählt.
+  { re: /bulgar|split ?squat|ausfallschritt|lunge|step ?up/, p: ['quads', 'glutes'], s: ['adductors'] },
+  { re: /front ?squat|frontkniebeuge/, p: ['quads', 'glutes'], s: ['adductors'] },
+  { re: /goblet/, p: ['quads', 'glutes'], s: ['adductors'] },
   { re: /hack ?squat|beinpresse|leg ?press/, p: ['quads'], s: ['glutes', 'adductors'] },
-  { re: /squa[dt]|kniebeuge/, p: ['quads', 'glutes'], s: ['adductors', 'lowerBack'] },
+  { re: /squa[dt]|kniebeuge/, p: ['quads', 'glutes'], s: ['adductors'] },
 
   // Rücken
-  { re: /klimmz|pull ?up|chin ?up/, p: ['lats'], s: ['biceps', 'midBack'] },
+  // Untergriff (Chin-ups, Latzug eng/untergriff): Bizeps arbeitet deutlich mehr.
+  { re: /untergriff|kammgriff|chin ?up/, p: ['lats', 'biceps'], s: ['midBack'] },
+  { re: /klimmz|pull ?up/, p: ['lats'], s: ['biceps', 'midBack'] },
   { re: /latzug|lat ?pull|pull ?down|\blat\b/, p: ['lats'], s: ['biceps', 'midBack'] },
   { re: /aufrecht\w* rudern|upright ?row/, p: ['sideDelts', 'traps'] },
   { re: /(rudern|row).*(breit|weit|wide)|(breit|weit|wide)\w* (rudern|row)/, p: ['midBack'], s: ['rearDelts', 'lats', 'biceps'] },
@@ -203,7 +233,8 @@ const RULES = [
   // Schultern
   { re: /seitheb|seitenheb|seitlich\w* heben|lateral ?raise/, p: ['sideDelts'], s: ['traps'] },
   { re: /frontheb|front ?raise/, p: ['frontDelts'] },
-  { re: /schulterdr|overhead ?press|military|arnold|shoulder ?press|\bohp\b|nackendr/, p: ['frontDelts'], s: ['sideDelts', 'triceps'] },
+  // Über Kopf dreht der obere Trapez das Schulterblatt nach oben mit.
+  { re: /schulterdr|overhead ?press|military|arnold|shoulder ?press|\bohp\b|nackendr/, p: ['frontDelts'], s: ['sideDelts', 'triceps', 'traps'] },
 
   // Arme (Trizeps vor Brust, damit "Trizepsdrücken" nicht als Brustdrücken zählt)
   { re: /\bdips?\b/, groups: ['Brust'], p: ['chest'], s: ['triceps', 'frontDelts'] },
@@ -218,7 +249,9 @@ const RULES = [
 
   // Bauch
   { re: /russian ?twist|oblique|woodchop|seitstuetz|side ?plank/, p: ['obliques'], s: ['abs'] },
-  { re: /crunch|bauch|sit ?up|leg ?s? ?raise|knee ?raise|beinheb|knieheb|ab ?wheel|ab ?roll|plank|unterarmstuetz/, p: ['abs'], s: ['obliques'] },
+  // Bauchrolle: der Lat bremst und zieht die Arme dynamisch zurück.
+  { re: /bauchroll|ab ?wheel|ab ?roll|rollout/, p: ['abs'], s: ['obliques', 'lats'] },
+  { re: /crunch|bauch|sit ?up|leg ?s? ?raise|knee ?raise|beinheb|knieheb|plank|unterarmstuetz/, p: ['abs'], s: ['obliques'] },
 ];
 
 // Passt keine Regel: grobe Zuordnung über die gewählte Muskelgruppe.
