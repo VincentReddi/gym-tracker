@@ -1,15 +1,20 @@
 // Zentraler App-Zustand + localStorage-Persistenz + Merge-Logik.
 //
 // Datenmodell (mit `updatedAt` und Soft-Delete/Tombstone für konfliktfreien Sync):
-//   Übung:   { id, name, muscle, updatedAt, deleted }
+//   Übung:   { id, name, muscle, muscles?, updatedAt, deleted }
+//            `muscles` = { primary, secondary, source: 'user'|'ai' } – nur wenn
+//            selbst festgelegt oder von der KI zugeordnet; sonst erkennt die App
+//            die Muskeln am Namen (src/muscles.js).
 //   Workout: { id, date, exId, sets:[{kg,reps}], updatedAt, deleted }
-//   Einstellungen: { resets, goal, goalUpdatedAt, coach, coachUpdatedAt }
+//   Einstellungen: { resets, goal, goalUpdatedAt, coach, coachUpdatedAt, aiUsage }
 //
 // Jedes Einstellungsfeld hat einen eigenen Zeitstempel und wird einzeln
 // abgeglichen. So überschreibt ein Gerät, das nur das Trainingsziel ändert,
 // nicht den Statistik-Neustart eines anderen.
 //
 // `goal`: Trainingsziel in 1–2 Sätzen (Kontext für den KI-Coach).
+// `aiUsage`: { month: 'YYYY-MM', count } – automatische Muskelerkennung per KI,
+// begrenzt pro Monat und Profil (synchronisiert, damit jedes Gerät mitzählt).
 // `coach`: { week, text, createdAt } – die Wochenanalyse. Liegt im Gist, damit
 // sie auf allen Geräten erscheint und pro Woche nur einmal erzeugt wird.
 //
@@ -24,6 +29,8 @@
 // Gelöscht wird nie hart aus dem Array entfernt, sondern als Tombstone markiert
 // (deleted:true, updatedAt:jetzt). So bleibt eine Löschung geräteübergreifend
 // bestehen und kann nicht durch einen älteren Sync "wiederauferstehen".
+
+import { cleanSelection } from './muscles.js';
 
 export const KEYS = {
   currentUser: 'gym_current_user',
@@ -54,20 +61,23 @@ export const state = {
 export const GOAL_MAX = 280; // Zeichen – 1–2 Sätze
 
 export function emptySettings() {
-  return { resets: {}, goal: '', goalUpdatedAt: 0, coach: null, coachUpdatedAt: 0 };
+  return { resets: {}, goal: '', goalUpdatedAt: 0, coach: null, coachUpdatedAt: 0, aiUsage: { month: '', count: 0 } };
 }
 
 // --- Normalisierung / Rückwärtskompatibilität ---
 // Alte Datensätze haben weder `updatedAt` noch `deleted`. Als Startwert für
 // `updatedAt` nehmen wir die vorhandene `id` (ist ein Date.now()-Zeitstempel).
 function normEx(e) {
-  return {
+  const ex = {
     id: e.id,
     name: e.name,
     muscle: e.muscle,
     updatedAt: e.updatedAt ?? e.id ?? Date.now(),
     deleted: e.deleted ?? false,
   };
+  const m = e.muscles && cleanSelection(e.muscles);
+  if (m) ex.muscles = m;
+  return ex;
 }
 function normWo(w) {
   return {
@@ -96,8 +106,14 @@ function normSettings(s) {
       resets[id] = { since: isDay(r.since) ? r.since : null, at: Number(r.at) || 0 };
     }
   }
+  const u = s.aiUsage;
+  const aiUsage =
+    u && typeof u === 'object' && /^\d{4}-\d{2}$/.test(u.month)
+      ? { month: u.month, count: Math.max(0, Math.floor(Number(u.count) || 0)) }
+      : { month: '', count: 0 };
   return {
     resets,
+    aiUsage,
     goal: typeof s.goal === 'string' ? s.goal.slice(0, GOAL_MAX) : '',
     goalUpdatedAt: Number(s.goalUpdatedAt) || 0,
     coach,
@@ -121,6 +137,17 @@ export const isLegacy = (w) => {
 };
 /** Nur Trainings seit dem Neustart – für alles, was Gewichte auswertet. */
 export const statsWorkouts = () => activeWorkouts().filter((w) => !isLegacy(w));
+
+/** Wie viele KI-Erkennungen wurden im Monat `month` ('YYYY-MM') schon genutzt? */
+export function aiUsedIn(month) {
+  const u = state.settings.aiUsage;
+  return u && u.month === month ? u.count : 0;
+}
+
+/** Eine KI-Erkennung im Monat `month` mitzählen. */
+export function noteAiUse(month) {
+  state.settings = { ...state.settings, aiUsage: { month, count: aiUsedIn(month) + 1 } };
+}
 
 /** Übungen ab `since` (YYYY-MM-DD) neu starten. */
 export function restartExercises(exIds, since) {
@@ -188,21 +215,47 @@ function mergeById(localArr, remoteArr) {
   return [...map.values()];
 }
 
+/**
+ * Wie mergeById, aber bei gleichem Zeitstempel gewinnt der Stand MIT `muscles`:
+ * Ältere App-Versionen kennen das Feld nicht und lassen es beim Speichern weg,
+ * ohne die Übung zu ändern. Ohne diese Regel ginge die Zuordnung dabei verloren.
+ */
+function mergeExercises(localArr, remoteArr) {
+  const map = new Map();
+  for (const r of localArr) map.set(r.id, r);
+  for (const r of remoteArr) {
+    const cur = map.get(r.id);
+    const ru = r.updatedAt || 0;
+    const cu = cur ? cur.updatedAt || 0 : -1;
+    if (!cur || ru > cu) map.set(r.id, r);
+    else if (ru === cu) map.set(r.id, !r.muscles && cur.muscles ? cur : r);
+  }
+  return [...map.values()];
+}
+
 /** Führt entfernte Daten in den lokalen Zustand: pro Datensatz gewinnt das jüngste `updatedAt`. */
 export function mergeInto(remoteExercises, remoteWorkouts, remoteSettings) {
-  state.exercises = mergeById(state.exercises.map(normEx), (remoteExercises || []).map(normEx));
+  state.exercises = mergeExercises(state.exercises.map(normEx), (remoteExercises || []).map(normEx));
   state.workouts = mergeById(state.workouts.map(normWo), (remoteWorkouts || []).map(normWo));
   // Einstellungen: pro Feld gewinnt der jüngere Zeitstempel. Fehlen sie im
   // Gist (z.B. weil ein Gerät mit älterer App-Version gespeichert hat), bleibt
   // der lokale Stand erhalten und wird beim nächsten Push wieder mitgeschrieben.
   const r = normSettings(remoteSettings);
   const l = normSettings(state.settings);
+  // KI-Zähler: neuerer Monat gewinnt, im selben Monat der höhere Stand.
+  const aiUsage =
+    r.aiUsage.month > l.aiUsage.month
+      ? r.aiUsage
+      : r.aiUsage.month === l.aiUsage.month
+        ? { month: l.aiUsage.month, count: Math.max(l.aiUsage.count, r.aiUsage.count) }
+        : l.aiUsage;
   const resets = { ...l.resets };
   for (const [id, rr] of Object.entries(r.resets)) {
     if (!resets[id] || rr.at > resets[id].at) resets[id] = rr;
   }
   state.settings = {
     resets,
+    aiUsage,
     ...(r.goalUpdatedAt > l.goalUpdatedAt
       ? { goal: r.goal, goalUpdatedAt: r.goalUpdatedAt }
       : { goal: l.goal, goalUpdatedAt: l.goalUpdatedAt }),

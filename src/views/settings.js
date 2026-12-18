@@ -12,6 +12,7 @@ import { save, syncNow } from '../sync.js';
 import { labelFor, saveToken, removeToken, resetGistFor } from '../auth.js';
 import { openGoalDialog } from '../goal.js';
 import { showWhatsNew, APP_VERSION } from '../whatsnew.js';
+import { aiUsed, AI_MONTHLY_LIMIT } from '../classify.js';
 import { getBodyModel, setBodyModel } from './musclemap.js';
 import { localDS, deDate, escapeHtml, toast } from '../utils.js';
 
@@ -26,6 +27,10 @@ export function renderSettings() {
   $('set-restart-sub').textContent = restarted.length
     ? `${restarted.length} ${restarted.length === 1 ? 'Übung' : 'Übungen'} neu gestartet. Z. B. nach neuen Geräten im Gym.`
     : 'Werte einzelner Übungen neu beginnen – z. B. nach neuen Geräten im Gym.';
+
+  $('set-ai-quota').textContent = state.demo
+    ? 'Im Demo-Modus erkennt die App Übungen nur am Namen.'
+    : `${aiUsed()} von ${AI_MONTHLY_LIMIT} KI-Erkennungen diesen Monat genutzt. Übungen, die die App schon am Namen erkennt (z. B. „Bankdrücken"), zählen nicht.`;
 
   // KI-Coach
   $('set-goal').innerHTML = state.settings.goal

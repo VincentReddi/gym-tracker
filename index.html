@@ -141,18 +141,10 @@
   <div id="tab-exercises" class="section">
     <div class="card">
       <div class="card-header"><span class="card-title">Neue Übung erstellen</span></div>
-      <div class="grid2" style="margin-bottom:12px;">
-        <div><label>Name</label><input id="ex-name" placeholder="z.B. Bankdrücken" /></div>
-        <div>
-          <label>Muskelgruppe</label>
-          <select id="ex-muscle">
-            <option>Brust</option><option>Rücken</option><option>Schultern</option>
-            <option>Bizeps</option><option>Trizeps</option><option>Beine</option>
-            <option>Core</option><option>Sonstige</option>
-          </select>
-        </div>
-      </div>
-      <button class="btn btn-primary" id="btn-add-exercise">Übung hinzufügen</button>
+      <label for="ex-name">Name</label>
+      <input id="ex-name" placeholder="z. B. Bankdrücken" autocomplete="off" />
+      <div id="ex-detect" class="ex-detect"></div>
+      <button class="btn btn-primary" id="btn-add-exercise" style="margin-top:12px;">Übung hinzufügen</button>
     </div>
     <div class="card">
       <div class="card-header"><span class="card-title">Meine Übungen</span></div>
@@ -241,6 +233,12 @@
           <div class="set-sub" id="set-restart-sub"></div>
         </div>
         <button class="btn" id="btn-open-restart">Auswählen</button>
+      </div>
+      <div class="set-row">
+        <div>
+          <div class="set-label">Automatische Muskelerkennung</div>
+          <div class="set-sub" id="set-ai-quota"></div>
+        </div>
       </div>
     </div>
 
@@ -416,6 +414,31 @@
     <div class="goal-actions">
       <button id="btn-restart-cancel" class="btn" style="flex:1;">Abbrechen</button>
       <button id="btn-restart-apply" class="btn btn-primary" style="flex:2;">Neu starten</button>
+    </div>
+  </div>
+</div>
+
+<!-- MUSKEL-EDITOR: welche Muskeln trifft eine Übung? -->
+<div id="muscle-editor" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-title" id="me-title">Muskeln festlegen</div>
+    <div class="modal-small">
+      Tippe einen Muskel am Körper oder in der Liste an: <b>1×</b> Hauptmuskel (zählt voll),
+      <b>2×</b> mittrainiert (zählt halb), <b>3×</b> aus – genau so zählt auch die Muskel-Karte.
+    </div>
+    <div class="mm-figs me-figs" id="me-figs"></div>
+    <div class="mm-legend">
+      <span class="mm-chip"><i style="background:#c8ff00"></i>Hauptmuskel</span>
+      <span class="mm-chip"><i style="background:#5f7a0a"></i>mittrainiert</span>
+    </div>
+    <div id="me-chips"></div>
+    <div class="me-auto-row">
+      <button class="btn" id="me-auto" type="button">Automatisch erkennen</button>
+      <span class="set-sub" id="me-auto-note"></span>
+    </div>
+    <div class="goal-actions">
+      <button id="me-cancel" class="btn" style="flex:1;">Abbrechen</button>
+      <button id="me-save" class="btn btn-primary" style="flex:2;">Speichern</button>
     </div>
   </div>
 </div>

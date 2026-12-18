@@ -41,7 +41,7 @@ Läuft komplett im Browser, ohne Build-Schritt, offline-fähig, und synchronisie
 - **🎯 Trainingsziel** – 1–2 Sätze, worauf du hinarbeitest („Fokus auf Beine", „Ganzkörper gleichmäßig" …). Der KI-Coach richtet seine Analyse danach aus
 - **🤖 KI-Coach** – sonntags (ab 2 Trainings/Woche) eine kompakte, persönliche Analyse deiner Trainingswoche – einmal pro Woche, bezogen auf dein Ziel und die Sätze pro Muskel
 - **Loggen** – Workout mit beliebig vielen Sätzen erfassen; die Werte der letzten Einheit werden **automatisch vorausgefüllt**
-- **Übungen** – nach Muskelgruppe gruppiert; Löschen entfernt **kaskadierend** auch die zugehörigen Einträge (mit Bestätigung)
+- **Übungen** – beim Anlegen erkennt die App die Muskeln (Haupt- und mittrainierte Muskeln, dieselben wie in der Muskel-Karte) **am Namen**; bei unbekannten Namen hilft die **KI** (höchstens 20× pro Monat und Profil). Per Tipp auf eine Übung lassen sich die Muskeln am Körper oder per Liste anpassen. Löschen entfernt **kaskadierend** auch die zugehörigen Einträge (mit Bestätigung)
 - **Verlauf & Fortschritt** – komplette Historie, filterbar; Charts für Max-Gewicht und Volumen inkl. Trend
 - **⚙️ Einstellungen** – Übungen einzeln **neu starten** (z. B. nach neuen Geräten im Gym: Gewichte und Bestleistungen beginnen neu, Verlauf und Heatmap bleiben – nichts wird gelöscht), Trainingsziel, Körper der Muskel-Karte, Token & Sync
 - **Multi-Device-Sync** – über einen privaten GitHub-Gist, mit konfliktfreiem **Merge** (kein Datenverlust bei parallelen Geräten)
@@ -73,9 +73,10 @@ gym-tracker/
 │   ├── coach.js               # KI-Wochenanalyse (Frontend)
 │   ├── muscles.js             # Übung -> Muskeln (Regeln nach Namen), Sätze pro Muskel, Richtwerte
 │   ├── goal.js                # Trainingsziel (Abfrage nach Update, im Coach-Tab änderbar)
+│   ├── classify.js            # Muskelerkennung per KI für unbekannte Übungen (20/Monat)
 │   ├── bodypaths.js           # Körper-Umrisse (aus MuscleMap, MIT)
 │   ├── whatsnew.js · utils.js
-│   └── views/                 # dashboard · musclemap · exercises · log · history · progress · settings
+│   └── views/                 # dashboard · musclemap · muscleeditor · exercises · log · history · progress · settings
 ├── worker/                    # KI-Proxy (Deno Deploy) + Setup-Anleitung
 └── .github/workflows/static.yml   # Auto-Deploy nach GitHub Pages
 ```

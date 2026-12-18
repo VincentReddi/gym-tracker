@@ -40,6 +40,60 @@ export const MUSCLES = {
   calves: { label: 'Waden', parts: ['calves'] },
 };
 
+export const MUSCLE_KEYS = Object.keys(MUSCLES);
+
+// Für die Muskel-Auswahl im Editor: dieselben Muskeln wie in der Karte,
+// nach Körperregion sortiert.
+export const MUSCLE_REGIONS = [
+  { label: 'Brust & Schultern', keys: ['chest', 'frontDelts', 'sideDelts', 'rearDelts'] },
+  { label: 'Rücken', keys: ['lats', 'midBack', 'traps', 'lowerBack'] },
+  { label: 'Arme', keys: ['biceps', 'triceps', 'forearms'] },
+  { label: 'Rumpf', keys: ['abs', 'obliques'] },
+  { label: 'Beine', keys: ['glutes', 'quads', 'hamstrings', 'adductors', 'calves'] },
+];
+
+// Die grobe Muskelgruppe (Brust, Rücken, ...) ergibt sich aus dem ersten
+// Hauptmuskel – so sprechen Übungsliste und Muskel-Karte dieselbe Sprache.
+const GROUP_OF = {
+  chest: 'Brust',
+  frontDelts: 'Schultern',
+  sideDelts: 'Schultern',
+  rearDelts: 'Schultern',
+  traps: 'Rücken',
+  lats: 'Rücken',
+  midBack: 'Rücken',
+  lowerBack: 'Rücken',
+  biceps: 'Bizeps',
+  forearms: 'Bizeps',
+  triceps: 'Trizeps',
+  abs: 'Core',
+  obliques: 'Core',
+  glutes: 'Beine',
+  quads: 'Beine',
+  hamstrings: 'Beine',
+  adductors: 'Beine',
+  calves: 'Beine',
+};
+
+export function groupFor(primary) {
+  return (primary && GROUP_OF[primary[0]]) || 'Sonstige';
+}
+
+/**
+ * Prüft eine Muskel-Auswahl { primary, secondary, source } und räumt sie auf:
+ * nur bekannte Muskeln, keine Doppelten, nichts zugleich Haupt- und Nebenmuskel.
+ * Liefert null, wenn kein Hauptmuskel übrig bleibt.
+ */
+export function cleanSelection(sel, source) {
+  if (!sel || typeof sel !== 'object') return null;
+  const ok = (a) => (Array.isArray(a) ? [...new Set(a.filter((k) => MUSCLES[k]))] : []);
+  const primary = ok(sel.primary).slice(0, 4);
+  const secondary = ok(sel.secondary).filter((k) => !primary.includes(k)).slice(0, 6);
+  if (!primary.length) return null;
+  const src = source || sel.source;
+  return { primary, secondary, source: src === 'ai' ? 'ai' : 'user' };
+}
+
 // --- Wie viel ist genug? ---------------------------------------------------
 // Sätze pro Muskel und Woche, "fraktional" gezählt wie in der neueren
 // Dose-Response-Forschung: ein Satz zählt für den Hauptmuskel 1, für
@@ -161,19 +215,30 @@ const cache = new Map();
  * `source` ist 'rule' (am Namen erkannt), 'group' (nur über die Muskelgruppe)
  * oder 'none' (z.B. "Sonstige" ohne erkennbaren Namen).
  */
+/** Nur die Regeln: erkennt der Name eine bekannte Übung? Sonst null. */
+export function detectMuscles(name, group) {
+  const n = normalizeName(name);
+  if (!n) return null;
+  for (const r of RULES) {
+    if (r.groups && !r.groups.includes(group)) continue;
+    if (r.re.test(n)) return { primary: r.p, secondary: r.s || [], source: 'rule' };
+  }
+  return null;
+}
+
+/**
+ * Muskeln einer Übung. Reihenfolge:
+ * 1. selbst festgelegt oder von der KI zugeordnet (`ex.muscles`, wird gespeichert)
+ * 2. am Namen erkannt (Regeln, wird nicht gespeichert – verbessert sich mit der App)
+ * 3. grob über die Muskelgruppe
+ */
 export function musclesFor(ex) {
   if (!ex) return { primary: [], secondary: [], source: 'none' };
+  const own = ex.muscles && cleanSelection(ex.muscles);
+  if (own) return own;
   const key = ex.name + '|' + ex.muscle;
   if (cache.has(key)) return cache.get(key);
-  const n = normalizeName(ex.name);
-  let res = null;
-  for (const r of RULES) {
-    if (r.groups && !r.groups.includes(ex.muscle)) continue;
-    if (r.re.test(n)) {
-      res = { primary: r.p, secondary: r.s || [], source: 'rule' };
-      break;
-    }
-  }
+  let res = detectMuscles(ex.name, ex.muscle);
   if (!res) {
     const g = BY_GROUP[ex.muscle];
     res = g ? { primary: g.p, secondary: g.s, source: 'group' } : { primary: [], secondary: [], source: 'none' };

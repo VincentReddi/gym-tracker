@@ -93,6 +93,10 @@ ist nur im Browser verbindlich — jedes Skript kann ihn frei setzen.
   280 Zeichen, im Prompt als Nutzerdaten markiert, und nur zusammen mit echten
   Trainingsdaten angenommen. Der Endpoint ist also kein offenes Claude-Relay
 - nur sonntags (deutsche Zeit) – an den übrigen Tagen lehnt der Proxy ab
+- Die zweite Aufgabe, Muskeln einer neuen Übung bestimmen, nimmt nur einen
+  Namen mit höchstens 60 Zeichen an. Die Antwort ist per JSON-Schema auf eine
+  feste Liste von 18 Muskel-Schlüsseln beschränkt, freier Text kommt nicht
+  zurück. Eigenes Rate-Limit: 20 pro IP und Stunde
 - keine Upstream-Fehlerdetails nach außen
 
 **Die letzte Verteidigungslinie ist das Spend-Limit im Anthropic-Konto.**
@@ -110,6 +114,8 @@ bringen nichts Neues:
   den Gist), kein serverseitiger Zähler pro Person – der Proxy kennt keine
   Nutzer. Serverseitig begrenzen ihn Sonntags-Sperre, Rate-Limit und das
   Spend-Limit.
+- „20 KI-Erkennungen pro Monat" ist ebenfalls eine Sperre in der App (pro
+  Profil, synchronisiert), kein serverseitiger Zähler.
 - Das Rate-Limit des Proxys liegt im Arbeitsspeicher. Deno Deploy startet
   Isolates pro Region und beendet sie wieder — es ist eine Kostenbremse, kein
   exakter globaler Zähler.

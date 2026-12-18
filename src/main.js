@@ -5,7 +5,15 @@ import { state } from './state.js';
 import { initSync, syncNow, pull } from './sync.js';
 import { initAuth, bootSession, enterApp, doLogout, resetGistId, forgetToken } from './auth.js';
 import { renderDashboard, renderHeatmap, setDashMode, renderDashChart } from './views/dashboard.js';
-import { addExercise, deleteExercise, renderExercises } from './views/exercises.js';
+import {
+  addExercise,
+  deleteExercise,
+  renderExercises,
+  editExerciseMuscles,
+  renderDetectPreview,
+  onDetectClick,
+} from './views/exercises.js';
+import { initMuscleEditor } from './views/muscleeditor.js';
 import {
   setTodayDate,
   populateLogSelect,
@@ -152,10 +160,15 @@ function wireEvents() {
   document.getElementById('ex-name').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') addExercise();
   });
+  document.getElementById('ex-name').addEventListener('input', renderDetectPreview);
+  document.getElementById('ex-detect').addEventListener('click', onDetectClick);
   document.getElementById('exercise-list').addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-action="del-exercise"]');
-    if (btn) deleteExercise(parseInt(btn.dataset.id));
+    const del = e.target.closest('[data-action="del-exercise"]');
+    if (del) return deleteExercise(parseInt(del.dataset.id));
+    const edit = e.target.closest('[data-action="edit-exercise"]');
+    if (edit) editExerciseMuscles(parseInt(edit.dataset.id));
   });
+  initMuscleEditor();
 
   // --- Loggen ---
   document.getElementById('log-exercise').addEventListener('change', onLogExerciseChange);

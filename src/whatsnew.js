@@ -18,6 +18,10 @@ const NOTES = [
     text: 'Der KI-Coach sieht jetzt, welche Muskeln du trainiert hast. Die Analyse gibt es einmal pro Woche am Sonntag.',
   },
   {
+    icon: '🧠',
+    text: 'Neue Übungen: Die Muskeln werden automatisch erkannt – bei unbekannten Namen per KI (20× pro Monat). Tipp auf eine Übung, um sie anzupassen.',
+  },
+  {
     icon: '⚙️',
     text: 'Neue Einstellungen (Zahnrad oben rechts): Übungen einzeln neu starten – z. B. nach neuen Geräten. Verlauf und Heatmap bleiben.',
   },

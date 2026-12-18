@@ -44,8 +44,17 @@ sonst läuft dort weiter die alte Fassung.
 
 ## Was der Proxy annimmt
 
-Das Frontend schickt eine Wochenzusammenfassung. Übernommen werden nur diese
-Felder, alles andere wird verworfen:
+Der Proxy hat zwei Aufgaben:
+
+- **`{ summary }` – Wochenanalyse** des KI-Coaches, nur sonntags
+- **`{ classify: { name } }` – Muskeln einer neuen Übung bestimmen**, jeden Tag.
+  Der Name (max. 60 Zeichen) geht an `claude-opus-5-5`. Die Antwort ist per
+  JSON-Schema auf die 18 Muskel-Schlüssel aus `src/muscles.js` beschränkt
+  (`enum`) und wird im Proxy noch einmal gefiltert. Zurück kommt nur
+  `{ primary, secondary }`, also kein freier Text. Die App fragt nur, wenn ihre
+  Regeln den Namen nicht kennen, und höchstens 20-mal pro Monat und Profil.
+
+Bei der Wochenanalyse werden nur diese Felder übernommen, alles andere wird verworfen:
 
 | Feld | Inhalt | Grenze |
 |---|---|---|
@@ -66,7 +75,7 @@ jedes Skript kann ihn frei setzen. Der Proxy macht Missbrauch deshalb **teuer st
 |---|---|
 | strikter Origin-Check (fehlender `Origin` = 403) | Aufrufe per `curl` / Skript |
 | nur sonntags (deutsche Zeit, bis 1 Uhr Kulanz) | Dauerbetrieb – an 6 von 7 Tagen antwortet der Proxy gar nicht |
-| Rate-Limit pro IP + globale Obergrenze pro Stunde | Dauerfeuer auf deine Rechnung |
+| Rate-Limit pro IP + globale Obergrenze pro Stunde – getrennt für Analyse (5 pro 10 Min.) und Muskelerkennung (20 pro Std.) | Dauerfeuer auf deine Rechnung |
 | Größengrenze für den Request-Body (16 KB) | aufgeblähte Prompts |
 | strikte Schema-Validierung der Trainingsdaten | Nutzung als offenes Claude-Relay: Freitext kommt nicht durch, es wird nur die erwartete Struktur übernommen |
 | keine Upstream-Fehlerdetails nach außen | Rückschlüsse auf Konto/Key |

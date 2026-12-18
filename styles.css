@@ -188,6 +188,20 @@ select option { background: var(--surface2); }
 .restart-row input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--accent); }
 .restart-state { font-size: 11px; color: var(--text2); white-space: nowrap; text-align: right; }
 
+/* Übungen: Erkennung + Editor */
+.ex-detect { font-size: 12.5px; line-height: 1.55; margin-top: 8px; color: var(--text); min-height: 1.5em; }
+.ex-ok { color: var(--accent); font-weight: 600; }
+.chip-edit { background: none; border: none; color: var(--text); font-size: 13px; font-family: 'DM Sans', sans-serif; cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 6px; }
+.chip-edit:hover { color: var(--accent); }
+.ex-mark { font-size: 9.5px; font-weight: 700; letter-spacing: 0.5px; padding: 1px 5px; border-radius: 4px; background: rgba(200,255,0,0.12); color: var(--accent); }
+.ex-hint { font-size: 12px; color: var(--text3); margin-top: 12px; }
+.me-figs .mm-fig { max-width: 150px; }
+.me-chiprow { display: flex; flex-wrap: wrap; gap: 6px; }
+.me-chip { font-size: 12.5px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border2); background: transparent; color: var(--text2); cursor: pointer; font-family: 'DM Sans', sans-serif; }
+.me-chip[data-role="p"] { background: #c8ff00; border-color: #c8ff00; color: #0d0d0d; font-weight: 600; }
+.me-chip[data-role="s"] { background: rgba(95,122,10,0.35); border-color: #5f7a0a; color: var(--text); }
+.me-auto-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+
 /* Trainingsziel */
 textarea { width: 100%; padding: 9px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface2); color: var(--text); font-size: 14px; font-family: 'DM Sans', sans-serif; line-height: 1.5; outline: none; resize: vertical; transition: border-color 0.15s; }
 textarea:focus { border-color: var(--accent); }
