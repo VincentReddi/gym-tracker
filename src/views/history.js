@@ -28,12 +28,12 @@ export function renderHistory() {
       const ex = exerciseById(w.exId);
       const vol = Math.round(w.sets.reduce((a, s) => a + s.kg * s.reps, 0));
       const maxKg = Math.max(...w.sets.map((s) => s.kg));
-      // Einträge vor dem Statistik-Neustart bleiben sichtbar, aber markiert.
+      // Einträge vor dem Neustart ihrer Übung bleiben sichtbar, aber markiert.
       const legacy = isLegacy(w);
       return `<div class="log-row${legacy ? ' legacy' : ''}">
       <div>
         <div class="log-name">${ex ? escapeHtml(ex.name) : 'Gelöschte Übung'}${
-          legacy ? ' <span class="tag" title="Vor dem Statistik-Neustart – zählt nicht mehr für Gewichte und Bestleistungen">alte Geräte</span>' : ''
+          legacy ? ' <span class="tag" title="Vor dem Neustart dieser Übung – zählt nicht mehr für Gewichte und Bestleistungen">vor Neustart</span>' : ''
         }</div>
         <div class="log-sets">${w.sets.map((s) => s.kg + 'kg x ' + s.reps).join(' | ')}</div>
       </div>

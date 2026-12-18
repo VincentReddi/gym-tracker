@@ -1,6 +1,6 @@
 // Dashboard: Heatmap, Monatskennzahlen, Fortschritts-Chart, letzte Sessions.
 
-import { state, activeWorkouts, activeExercises, exerciseById, statsWorkouts, isLegacy } from '../state.js';
+import { state, activeWorkouts, activeExercises, exerciseById, statsWorkouts, isLegacy, restartOf } from '../state.js';
 import { localDS, deDate, escapeHtml } from '../utils.js';
 
 let dashChartInstance = null;
@@ -100,7 +100,7 @@ export function renderHeatmap() {
                 .map((w) => {
                   const ex = exerciseById(w.exId);
                   const name = ex ? escapeHtml(ex.name) : '?';
-                  if (isLegacy(w)) return `${name} <span style="opacity:0.6;">· alte Geräte</span>`;
+                  if (isLegacy(w)) return `${name} <span style="opacity:0.6;">· vor Neustart</span>`;
                   return `${name} - ${Math.max(...w.sets.map((s) => s.kg))} kg`;
                 });
               tipHtml = `<strong>${c.label}</strong>${lines.join('<br>')}`;
@@ -130,14 +130,15 @@ export function renderHeatmap() {
 
 export function populateDashChartSelect() {
   const sel = document.getElementById('dash-chart-exercise');
-  const used = [...new Set(statsWorkouts().map((w) => w.exId))];
+  const used = [...new Set(activeWorkouts().map((w) => w.exId))];
+  const withStats = new Set(statsWorkouts().map((w) => w.exId));
   const exs = activeExercises().filter((e) => used.includes(e.id));
   const prev = sel.value;
   sel.innerHTML =
     '<option value="">Übung wählen</option>' +
     exs.map((e) => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('');
   if (prev && exs.some((e) => String(e.id) === prev)) sel.value = prev;
-  else if (exs.length) sel.value = exs[0].id;
+  else if (exs.length) sel.value = (exs.find((e) => withStats.has(e.id)) || exs[0]).id;
 }
 
 export function setDashMode(mode) {
@@ -159,7 +160,7 @@ export function renderDashChart() {
         .filter((w) => w.exId === exId)
         .sort((a, b) => a.date.localeCompare(b.date))
     : [];
-  showChartOrHint('dashChart', 'dash-chart-empty', data.length > 0);
+  showChartOrHint('dashChart', 'dash-chart-empty', data.length > 0, exId ? restartHint(exId) : null);
   if (!data.length) return;
   const values =
     state.dashChartMode === 'weight'
@@ -234,21 +235,27 @@ function daysSince(ds) {
  * dass die alten Trainings nicht weg sind, sondern nur nicht mehr mitzählen.
  */
 export function emptyStatsText() {
-  const since = state.settings.statsSince;
-  if (since && activeWorkouts().length) {
-    return `Seit dem Neustart am ${deDate(since)} noch kein Training geloggt.<br><span style="font-size:12px;">Ältere Trainings stehen weiter in Heatmap und Verlauf.</span>`;
+  if (activeWorkouts().length) {
+    return `Seit dem Neustart noch keine neuen Werte.<br><span style="font-size:12px;">Ältere Trainings stehen weiter in Heatmap und Verlauf.</span>`;
   }
   return 'Noch kein Training geloggt.';
 }
 
-/** Chart-Fläche zeigen oder stattdessen den Leertext (statt einer leeren Fläche). */
-export function showChartOrHint(canvasId, hintId, hasData) {
+/** Hinweis für eine neu gestartete Übung ohne neue Trainings (sonst null). */
+export function restartHint(exId) {
+  const since = restartOf(exId);
+  if (!since) return null;
+  return `Neu gestartet am ${deDate(since)} – seitdem noch kein Training.<br><span style="font-size:12px;">Die alten Werte stehen weiter im Verlauf.</span>`;
+}
+
+/** Chart-Fläche zeigen oder stattdessen einen Hinweis (statt einer leeren Fläche). */
+export function showChartOrHint(canvasId, hintId, hasData, text = null) {
   const wrap = document.getElementById(canvasId)?.closest('.chart-wrap');
   const hint = document.getElementById(hintId);
   if (wrap) wrap.style.display = hasData ? '' : 'none';
   if (hint) {
     hint.style.display = hasData ? 'none' : 'block';
-    if (!hasData) hint.innerHTML = emptyStatsText();
+    if (!hasData) hint.innerHTML = text || emptyStatsText();
   }
 }
 

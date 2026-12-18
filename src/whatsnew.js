@@ -1,7 +1,7 @@
 // "Was ist neu"-Screen – zeigt nach einem Update einmalig kompakt die Neuerungen.
 // Merkt sich die zuletzt gesehene Version in localStorage, damit er nur einmal erscheint.
 
-const APP_VERSION = '2.5';
+export const APP_VERSION = '2.5';
 const SEEN_KEY = 'gym_seen_version';
 
 const NOTES = [
@@ -18,8 +18,8 @@ const NOTES = [
     text: 'Der KI-Coach sieht jetzt, welche Muskeln du trainiert hast. Die Analyse gibt es einmal pro Woche am Sonntag.',
   },
   {
-    icon: '🔄',
-    text: 'Neue Geräte im Gym? Im Fortschritt-Tab die Statistik ab einem Datum neu starten – Heatmap und Übungen bleiben.',
+    icon: '⚙️',
+    text: 'Neue Einstellungen (Zahnrad oben rechts): Übungen einzeln neu starten – z. B. nach neuen Geräten. Verlauf und Heatmap bleiben.',
   },
   {
     icon: '📅',
@@ -37,6 +37,11 @@ export function onWhatsNewClosed(cb) {
 /** Zeigt den Screen, wenn diese Version noch nicht gesehen wurde. Gibt zurück, ob er erscheint. */
 export function maybeShowWhatsNew() {
   if (localStorage.getItem(SEEN_KEY) === APP_VERSION) return false;
+  return showWhatsNew();
+}
+
+/** Zeigt den Screen in jedem Fall (z.B. aus den Einstellungen). */
+export function showWhatsNew() {
   const list = document.getElementById('whatsnew-list');
   if (!list) return false;
   const v = document.getElementById('whatsnew-version');

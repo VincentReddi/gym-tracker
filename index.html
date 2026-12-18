@@ -47,7 +47,7 @@
   <div style="display:flex;align-items:center;gap:10px;">
     <span id="sync-status" style="font-size:11px;color:var(--text3);"></span>
     <span id="header-user" style="font-size:12px;color:var(--text2);"></span>
-    <button id="btn-logout" style="padding:5px 12px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:transparent;color:var(--text2);font-size:12px;font-family:'DM Sans',sans-serif;cursor:pointer;">Abmelden</button>
+    <button id="btn-settings" aria-label="Einstellungen" title="Einstellungen">⚙&#xFE0E;</button>
   </div>
   <div class="tabs">
     <button class="tab active" data-tab="dashboard">Dashboard</button>
@@ -107,7 +107,6 @@
             <option value="30">30 Tage</option>
             <option value="90">3 Monate</option>
           </select>
-          <button class="chart-btn" id="btn-body-model" aria-label="Körper wechseln">♂</button>
         </div>
       </div>
       <div class="mm-figs" id="muscle-figs"></div>
@@ -221,17 +220,6 @@
       <div class="grid3" style="margin-top:12px;" id="chart-metrics"></div>
     </div>
 
-    <!-- Statistik-Neustart: z.B. nach neuen Geräten im Gym -->
-    <div class="card" id="stats-reset-card">
-      <div class="card-header"><span class="card-title">Neue Geräte?</span></div>
-      <div id="stats-reset-status" style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:1rem;"></div>
-      <label for="stats-reset-date">Neue Geräte seit</label>
-      <input type="date" id="stats-reset-date" style="margin-bottom:12px;" />
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn" id="btn-stats-reset">Statistik neu starten</button>
-        <button class="btn" id="btn-stats-undo" style="display:none;color:var(--text3);">Neustart aufheben</button>
-      </div>
-    </div>
   </div>
 
   <!-- COACH -->
@@ -240,6 +228,86 @@
       <div class="card-header"><span class="card-title">🤖 KI-Coach — Wochen-Analyse</span></div>
       <div id="coach-goal" class="coach-goal"></div>
       <div id="coach-content"></div>
+    </div>
+  </div>
+
+  <!-- EINSTELLUNGEN (über das Zahnrad oben rechts) -->
+  <div id="tab-settings" class="section">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Training</span></div>
+      <div class="set-row">
+        <div>
+          <div class="set-label">Übungen neu starten</div>
+          <div class="set-sub" id="set-restart-sub"></div>
+        </div>
+        <button class="btn" id="btn-open-restart">Auswählen</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">KI-Coach</span></div>
+      <div class="set-row">
+        <div>
+          <div class="set-label">Trainingsziel</div>
+          <div class="set-sub" id="set-goal"></div>
+        </div>
+        <button class="btn" id="btn-set-goal">Ändern</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Muskel-Karte</span></div>
+      <div class="set-row">
+        <div>
+          <div class="set-label">Körper</div>
+          <div class="set-sub">So wird der Körper in der Muskel-Karte dargestellt.</div>
+        </div>
+        <div class="seg" id="set-body">
+          <button data-body="male">Männlich</button><button data-body="female">Weiblich</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Profil &amp; Sync</span></div>
+      <div class="set-row">
+        <div>
+          <div class="set-label">Profil</div>
+          <div class="set-sub" id="set-profile"></div>
+        </div>
+        <button class="btn" id="btn-logout">Abmelden</button>
+      </div>
+      <div class="set-row">
+        <div>
+          <div class="set-label">Synchronisierung</div>
+          <div class="set-sub" id="set-sync"></div>
+        </div>
+        <button class="btn" id="btn-sync-now">Jetzt abgleichen</button>
+      </div>
+      <div class="set-row set-col" id="set-token-row">
+        <div class="set-label">GitHub-Token</div>
+        <div class="set-sub">Fine-grained Token mit <b>ausschließlich</b> „Gists: Read and write". Er bleibt nur auf diesem Gerät.</div>
+        <div class="set-inline">
+          <input type="password" id="set-token" placeholder="github_pat_…" autocomplete="off" spellcheck="false" />
+          <button class="btn" id="btn-token-save">Speichern</button>
+        </div>
+        <div class="set-links" id="set-token-links">
+          <button class="link-btn" id="set-forget-token">Token von diesem Gerät entfernen</button>
+          <span class="mm-dim">·</span>
+          <button class="link-btn" id="set-reset-gist">Gist neu suchen</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">App</span></div>
+      <div class="set-row">
+        <div>
+          <div class="set-label">Version <span id="set-version"></span></div>
+          <div class="set-sub">Open Source unter MIT-Lizenz · <a href="https://github.com/VincentReddi/gym-tracker" target="_blank" rel="noopener">Quellcode auf GitHub</a></div>
+        </div>
+        <button class="btn" id="btn-show-whatsnew">Was ist neu</button>
+      </div>
     </div>
   </div>
 
@@ -323,6 +391,31 @@
     <div class="goal-actions">
       <button id="btn-goal-later" class="btn" style="flex:1;">Später</button>
       <button id="btn-goal-save" class="btn btn-primary" style="flex:2;">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- ÜBUNGEN NEU STARTEN (aus den Einstellungen) -->
+<div id="restart-screen" class="modal-overlay">
+  <div class="modal-card">
+    <div class="modal-title">Übungen neu starten</div>
+    <div class="modal-text">Wähl die Übungen, deren Werte neu beginnen sollen – z. B. nach neuen Geräten im Gym.</div>
+    <div class="modal-small">
+      Max-Gewicht, Bestleistungen, Fortschritts-Chart und die Vorbelegung beim Loggen starten ab dem gewählten Tag neu.
+      Gelöscht wird nichts: Alle Trainings bleiben im Verlauf (markiert als „vor Neustart") und in der Heatmap.
+      Rückgängig geht hier jederzeit.
+    </div>
+    <label for="restart-date">Neu ab</label>
+    <input type="date" id="restart-date" style="margin-bottom:10px;" />
+    <div class="set-links" style="margin:0 0 4px;">
+      <button class="link-btn" id="btn-restart-all">Alle auswählen</button>
+      <span class="mm-dim">·</span>
+      <button class="link-btn" id="btn-restart-none">Keine</button>
+    </div>
+    <div id="restart-list"></div>
+    <div class="goal-actions">
+      <button id="btn-restart-cancel" class="btn" style="flex:1;">Abbrechen</button>
+      <button id="btn-restart-apply" class="btn btn-primary" style="flex:2;">Neu starten</button>
     </div>
   </div>
 </div>

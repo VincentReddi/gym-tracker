@@ -16,18 +16,12 @@ import {
   renderTodaySummary,
 } from './views/log.js';
 import { populateFilterSelect, renderHistory, deleteWorkout } from './views/history.js';
-import {
-  populateChartSelect,
-  setChartMode,
-  renderChart,
-  renderStatsReset,
-  applyStatsReset,
-  undoStatsReset,
-} from './views/progress.js';
+import { populateChartSelect, setChartMode, renderChart } from './views/progress.js';
 import { maybeShowWhatsNew, dismissWhatsNew, onWhatsNewClosed } from './whatsnew.js';
 import { initGoal, maybeAskGoal, openGoalDialog } from './goal.js';
 import { renderCoach, renderCoachCard, generateAnalysis } from './coach.js';
-import { renderMuscleMap, onMuscleClick, toggleBodyModel } from './views/musclemap.js';
+import { renderMuscleMap, onMuscleClick } from './views/musclemap.js';
+import { initSettings, renderSettings } from './views/settings.js';
 import { loadDemoData } from './demo.js';
 
 let currentTab = 'dashboard';
@@ -49,7 +43,8 @@ function renderTab(name) {
   } else if (name === 'progress') {
     populateChartSelect();
     renderChart();
-    renderStatsReset();
+  } else if (name === 'settings') {
+    renderSettings();
   }
 }
 
@@ -57,6 +52,7 @@ function switchTab(name) {
   currentTab = name;
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.bn-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+  document.getElementById('btn-settings').classList.toggle('active', name === 'settings');
   document.querySelectorAll('.section').forEach((s) => s.classList.remove('active'));
   document.getElementById('tab-' + name).classList.add('active');
   renderTab(name);
@@ -132,7 +128,8 @@ function wireEvents() {
   });
 
   // --- Header / Navigation ---
-  document.getElementById('btn-logout').addEventListener('click', doLogout);
+  document.getElementById('btn-settings').addEventListener('click', () => switchTab('settings'));
+  initSettings({ onLogout: () => (state.demo ? exitDemo() : doLogout()) });
   document.querySelector('.tabs').addEventListener('click', (e) => {
     const btn = e.target.closest('.tab');
     if (btn && btn.dataset.tab) switchTab(btn.dataset.tab);
@@ -149,7 +146,6 @@ function wireEvents() {
   document.getElementById('dash-chart-exercise').addEventListener('change', renderDashChart);
   document.getElementById('muscle-range').addEventListener('change', renderMuscleMap);
   document.getElementById('muscle-figs').addEventListener('click', onMuscleClick);
-  document.getElementById('btn-body-model').addEventListener('click', toggleBodyModel);
 
   // --- Übungen ---
   document.getElementById('btn-add-exercise').addEventListener('click', addExercise);
@@ -191,8 +187,6 @@ function wireEvents() {
   document.getElementById('chart-exercise').addEventListener('change', renderChart);
   document.getElementById('btn-weight').addEventListener('click', () => setChartMode('weight'));
   document.getElementById('btn-volume').addEventListener('click', () => setChartMode('volume'));
-  document.getElementById('btn-stats-reset').addEventListener('click', applyStatsReset);
-  document.getElementById('btn-stats-undo').addEventListener('click', undoStatsReset);
 
   // --- KI-Coach ---
   document.getElementById('coach-content').addEventListener('click', (e) => {
@@ -235,7 +229,7 @@ function registerServiceWorker() {
 function boot() {
   registerServiceWorker();
   initGoal(() => {
-    if (currentTab === 'coach') renderCoach();
+    if (currentTab === 'coach' || currentTab === 'settings') renderTab(currentTab);
   });
   initSync(refreshAfterSync);
   initAuth(afterLogin);

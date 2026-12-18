@@ -43,6 +43,7 @@ Läuft komplett im Browser, ohne Build-Schritt, offline-fähig, und synchronisie
 - **Loggen** – Workout mit beliebig vielen Sätzen erfassen; die Werte der letzten Einheit werden **automatisch vorausgefüllt**
 - **Übungen** – nach Muskelgruppe gruppiert; Löschen entfernt **kaskadierend** auch die zugehörigen Einträge (mit Bestätigung)
 - **Verlauf & Fortschritt** – komplette Historie, filterbar; Charts für Max-Gewicht und Volumen inkl. Trend
+- **⚙️ Einstellungen** – Übungen einzeln **neu starten** (z. B. nach neuen Geräten im Gym: Gewichte und Bestleistungen beginnen neu, Verlauf und Heatmap bleiben – nichts wird gelöscht), Trainingsziel, Körper der Muskel-Karte, Token & Sync
 - **Multi-Device-Sync** – über einen privaten GitHub-Gist, mit konfliktfreiem **Merge** (kein Datenverlust bei parallelen Geräten)
 - **📲 Installierbar (PWA)** – „Zum Homescreen hinzufügen", Vollbild, **offline**; auf Mobile mit **Bottom-Navigation** und Touch-Feinschliff
 
@@ -74,7 +75,7 @@ gym-tracker/
 │   ├── goal.js                # Trainingsziel (Abfrage nach Update, im Coach-Tab änderbar)
 │   ├── bodypaths.js           # Körper-Umrisse (aus MuscleMap, MIT)
 │   ├── whatsnew.js · utils.js
-│   └── views/                 # dashboard · musclemap · exercises · log · history · progress
+│   └── views/                 # dashboard · musclemap · exercises · log · history · progress · settings
 ├── worker/                    # KI-Proxy (Deno Deploy) + Setup-Anleitung
 └── .github/workflows/static.yml   # Auto-Deploy nach GitHub Pages
 ```

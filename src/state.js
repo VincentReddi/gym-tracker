@@ -3,7 +3,7 @@
 // Datenmodell (mit `updatedAt` und Soft-Delete/Tombstone für konfliktfreien Sync):
 //   Übung:   { id, name, muscle, updatedAt, deleted }
 //   Workout: { id, date, exId, sets:[{kg,reps}], updatedAt, deleted }
-//   Einstellungen: { statsSince, updatedAt, goal, goalUpdatedAt, coach, coachUpdatedAt }
+//   Einstellungen: { resets, goal, goalUpdatedAt, coach, coachUpdatedAt }
 //
 // Jedes Einstellungsfeld hat einen eigenen Zeitstempel und wird einzeln
 // abgeglichen. So überschreibt ein Gerät, das nur das Trainingsziel ändert,
@@ -13,11 +13,13 @@
 // `coach`: { week, text, createdAt } – die Wochenanalyse. Liegt im Gist, damit
 // sie auf allen Geräten erscheint und pro Woche nur einmal erzeugt wird.
 //
-// `statsSince` ("Neue Geräte seit", YYYY-MM-DD oder null): Trainings VOR diesem
-// Datum bleiben vollständig erhalten und zählen weiter für Heatmap und
-// Trainingstage, fließen aber nicht mehr in Gewichte, Volumen, Bestleistungen
-// und die Vorbelegung beim Loggen ein. Es wird nichts gelöscht – ein Neustart
-// lässt sich jederzeit wieder aufheben.
+// `resets` – Übungen neu starten (z.B. nach einem Gerätewechsel):
+//   { [Übungs-ID]: { since: 'YYYY-MM-DD' | null, at: Zeitstempel } }
+// Trainings einer Übung VOR `since` bleiben vollständig erhalten und zählen
+// weiter für Heatmap und Trainingstage, fließen aber nicht mehr in Gewichte,
+// Volumen, Bestleistungen und die Vorbelegung beim Loggen ein. Es wird nichts
+// gelöscht. Rückgängig = `since: null` mit neuerem `at`, damit das Aufheben
+// auch auf anderen Geräten ankommt. Abgeglichen wird pro Übung.
 //
 // Gelöscht wird nie hart aus dem Array entfernt, sondern als Tombstone markiert
 // (deleted:true, updatedAt:jetzt). So bleibt eine Löschung geräteübergreifend
@@ -52,7 +54,7 @@ export const state = {
 export const GOAL_MAX = 280; // Zeichen – 1–2 Sätze
 
 export function emptySettings() {
-  return { statsSince: null, updatedAt: 0, goal: '', goalUpdatedAt: 0, coach: null, coachUpdatedAt: 0 };
+  return { resets: {}, goal: '', goalUpdatedAt: 0, coach: null, coachUpdatedAt: 0 };
 }
 
 // --- Normalisierung / Rückwärtskompatibilität ---
@@ -87,9 +89,15 @@ function normSettings(s) {
     c && typeof c === 'object' && isDay(c.week) && typeof c.text === 'string'
       ? { week: c.week, text: c.text.slice(0, 5000), createdAt: Number(c.createdAt) || 0 }
       : null;
+  const resets = {};
+  if (s.resets && typeof s.resets === 'object' && !Array.isArray(s.resets)) {
+    for (const [id, r] of Object.entries(s.resets)) {
+      if (!/^\d+$/.test(id) || !r || typeof r !== 'object') continue;
+      resets[id] = { since: isDay(r.since) ? r.since : null, at: Number(r.at) || 0 };
+    }
+  }
   return {
-    statsSince: isDay(s.statsSince) ? s.statsSince : null,
-    updatedAt: Number(s.updatedAt) || 0,
+    resets,
     goal: typeof s.goal === 'string' ? s.goal.slice(0, GOAL_MAX) : '',
     goalUpdatedAt: Number(s.goalUpdatedAt) || 0,
     coach,
@@ -101,14 +109,31 @@ function normSettings(s) {
 export const activeExercises = () => state.exercises.filter((e) => !e.deleted);
 /** Alle Trainings – für Heatmap, Trainingstage und den Verlauf. */
 export const activeWorkouts = () => state.workouts.filter((w) => !w.deleted);
-/** Training liegt vor dem Statistik-Neustart (alte Geräte). */
-export const isLegacy = (w) => !!state.settings.statsSince && w.date < state.settings.statsSince;
+/** Ab wann zählt diese Übung neu? 'YYYY-MM-DD' oder null (nie neu gestartet). */
+export const restartOf = (exId) => {
+  const r = state.settings.resets[exId];
+  return r && r.since ? r.since : null;
+};
+/** Training liegt vor dem Neustart seiner Übung. */
+export const isLegacy = (w) => {
+  const since = restartOf(w.exId);
+  return !!since && w.date < since;
+};
 /** Nur Trainings seit dem Neustart – für alles, was Gewichte auswertet. */
 export const statsWorkouts = () => activeWorkouts().filter((w) => !isLegacy(w));
 
-/** Statistik ab `date` (YYYY-MM-DD) neu starten, oder mit `null` aufheben. */
-export function setStatsSince(date) {
-  state.settings = { ...state.settings, statsSince: date || null, updatedAt: Date.now() };
+/** Übungen ab `since` (YYYY-MM-DD) neu starten. */
+export function restartExercises(exIds, since) {
+  const at = Date.now();
+  const resets = { ...state.settings.resets };
+  for (const id of exIds) resets[id] = { since, at };
+  state.settings = { ...state.settings, resets };
+}
+
+/** Neustart einer Übung aufheben – alte Werte zählen wieder. */
+export function undoRestart(exId) {
+  const resets = { ...state.settings.resets, [exId]: { since: null, at: Date.now() } };
+  state.settings = { ...state.settings, resets };
 }
 
 /** Trainingsziel setzen (leer = entfernen). */
@@ -172,10 +197,12 @@ export function mergeInto(remoteExercises, remoteWorkouts, remoteSettings) {
   // der lokale Stand erhalten und wird beim nächsten Push wieder mitgeschrieben.
   const r = normSettings(remoteSettings);
   const l = normSettings(state.settings);
+  const resets = { ...l.resets };
+  for (const [id, rr] of Object.entries(r.resets)) {
+    if (!resets[id] || rr.at > resets[id].at) resets[id] = rr;
+  }
   state.settings = {
-    ...(r.updatedAt > l.updatedAt
-      ? { statsSince: r.statsSince, updatedAt: r.updatedAt }
-      : { statsSince: l.statsSince, updatedAt: l.updatedAt }),
+    resets,
     ...(r.goalUpdatedAt > l.goalUpdatedAt
       ? { goal: r.goal, goalUpdatedAt: r.goalUpdatedAt }
       : { goal: l.goal, goalUpdatedAt: l.goalUpdatedAt }),

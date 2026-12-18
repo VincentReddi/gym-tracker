@@ -20,7 +20,8 @@ let selected = null; // angetippter Muskel
 
 const modelKey = () => 'gym_body_' + (state.currentUser || 'demo');
 
-function getModel() {
+/** Körper der Muskel-Karte ('male' | 'female'), pro Profil auf diesem Gerät. */
+export function getBodyModel() {
   try {
     return localStorage.getItem(modelKey()) === 'female' ? 'female' : 'male';
   } catch (e) {
@@ -28,14 +29,13 @@ function getModel() {
   }
 }
 
-export function toggleBodyModel() {
-  const next = getModel() === 'male' ? 'female' : 'male';
+/** Körper wählen (Einstellungen). */
+export function setBodyModel(model) {
   try {
-    localStorage.setItem(modelKey(), next);
+    localStorage.setItem(modelKey(), model === 'female' ? 'female' : 'male');
   } catch (e) {
-    /* privat/voll – dann eben nur für diese Sitzung nicht gemerkt */
+    /* privat/voll – dann eben nicht gemerkt */
   }
-  renderMuscleMap();
 }
 
 /** Legende: eine Farbe pro Zone, mit Satzbereich. */
@@ -140,7 +140,7 @@ export function renderMuscleMap() {
   // Alle Trainings: Sätze hängen nicht an den Geräten, ein Statistik-Neustart
   // ändert hier also nichts.
   const vol = muscleVolume(activeWorkouts(), exerciseById, days, today);
-  const model = getModel();
+  const model = getBodyModel();
 
   wrap.innerHTML = figure(model, 'front', vol.perWeek) + figure(model, 'back', vol.perWeek);
   const legend = document.getElementById('muscle-legend');
@@ -148,9 +148,6 @@ export function renderMuscleMap() {
     legend.innerHTML = legendHtml();
     legend.dataset.ready = '1';
   }
-  document.getElementById('btn-body-model').textContent = model === 'male' ? '♂' : '♀';
-  document.getElementById('btn-body-model').title =
-    model === 'male' ? 'Körper: männlich (tippen zum Wechseln)' : 'Körper: weiblich (tippen zum Wechseln)';
   document.getElementById('muscle-info').innerHTML = infoHtml(vol, days);
   document.getElementById('muscle-neglected').innerHTML = neglectedHtml(today);
 }

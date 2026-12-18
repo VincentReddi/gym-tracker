@@ -42,7 +42,7 @@ function gistFileFor(profile) {
  * zusaetzlich hier im Code auf. Wer eigene Namen moechte, aendert dort die
  * <option>-Texte; der Header uebernimmt sie automatisch.
  */
-function labelFor(profile) {
+export function labelFor(profile) {
   const opt = document.querySelector(`#login-user option[value="${profile}"]`);
   const text = opt && opt.textContent.trim();
   return text || cap(profile);
@@ -72,22 +72,43 @@ export function hideLogin() {
   document.getElementById('login-screen').style.display = 'none';
 }
 
+/** Gespeicherte Gist-ID eines Profils vergessen – beim nächsten Sync wird neu gesucht. */
+export function resetGistFor(profile) {
+  localStorage.removeItem(KEYS.gist(profile));
+  if (state.currentUser === profile) state.gistId = null;
+}
+
+/** Start-Screen: Gist-ID für das dort gewählte Profil zurücksetzen. */
 export function resetGistId() {
   const profile = document.getElementById('login-user').value;
-  localStorage.removeItem(KEYS.gist(profile));
+  resetGistFor(profile);
   alert(
     'Gist-ID für ' + labelFor(profile) + ' zurückgesetzt. Beim nächsten Speichern wird neu gesucht bzw. ein neuer Gist erstellt.'
   );
 }
 
-/** Token von diesem Gerät entfernen (z.B. geteiltes/fremdes Gerät). */
+/** Token auf diesem Gerät speichern. */
+export function saveToken(token) {
+  const t = String(token || '').trim();
+  if (!t) return false;
+  localStorage.setItem(KEYS.token, t);
+  state.token = t;
+  return true;
+}
+
+/** Token von diesem Gerät entfernen, ohne Rückfrage (die stellt der Aufrufer). */
+export function removeToken() {
+  cancelPendingSync();
+  localStorage.removeItem(KEYS.token);
+  state.token = '';
+}
+
+/** Start-Screen: Token von diesem Gerät entfernen (z.B. geteiltes/fremdes Gerät). */
 export function forgetToken() {
   if (!confirm('GitHub-Token von diesem Gerät entfernen? Ohne Token wird nicht mehr synchronisiert.')) {
     return;
   }
-  cancelPendingSync();
-  localStorage.removeItem(KEYS.token);
-  state.token = '';
+  removeToken();
   showLogin();
 }
 
@@ -96,10 +117,7 @@ export function enterApp() {
   const profile = document.getElementById('login-user').value;
   const tokenInput = document.getElementById('login-token').value.trim();
 
-  if (tokenInput) {
-    localStorage.setItem(KEYS.token, tokenInput);
-    state.token = tokenInput;
-  }
+  if (tokenInput) saveToken(tokenInput);
   finishLogin(profile);
 }
 
