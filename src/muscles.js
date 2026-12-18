@@ -240,7 +240,9 @@ const RULES = [
   { re: /\bdips?\b/, groups: ['Brust'], p: ['chest'], s: ['triceps', 'frontDelts'] },
   { re: /\bdips?\b/, p: ['triceps'], s: ['chest', 'frontDelts'] },
   { re: /trizep|tricep|push ?down|skull|stirndr|french ?press|kickback|kick ?back/, p: ['triceps'] },
-  { re: /hammer/, p: ['biceps'], s: ['forearms'] },
+  // Hammer Curls: Der neutrale Griff trainiert gezielt den Oberarmspeichenmuskel
+  // (Brachioradialis) am Unterarm – er zählt deshalb voll mit, nicht nur halb.
+  { re: /hammer/, p: ['biceps', 'forearms'] },
   { re: /reverse ?curl|wrist|unterarm|handgelenk|farmer/, p: ['forearms'] },
   { re: /curl|bizep|bicep/, p: ['biceps'] },
 
