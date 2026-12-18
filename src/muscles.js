@@ -110,6 +110,25 @@ export function cleanSelection(sel, source) {
 //   abnehmendem Ertrag – über ~20 bringt jeder weitere Satz wenig.
 // Mehr als 20 ist also nicht schädlich, aber selten nötig. Grün heißt deshalb
 // 10–20 ("optimal"), darüber bleibt es grün mit eigenem Ton.
+//
+// Kleine Muskeln (Unterarme, Nacken, Waden, Bauch ...): Einen eigenen, belegten
+// Wochenwert gibt es für sie nicht – die Empfehlungen oben sind über Muskeln
+// gemittelt, gemessen vor allem an Oberschenkeln, Brust, Bizeps und Trizeps.
+// Dazu gilt: Nur mittrainierte Muskeln wachsen teils weniger als der
+// Hauptmuskel. Statt einen Wert zu erfinden, unterscheidet die App deshalb:
+// Ein Muskel, der im Zeitraum NUR nebenbei mittrainiert wurde und unter 10
+// Sätzen bleibt, gilt nicht als "wenig", sondern als "nur mittrainiert"
+// (neutral). Kommt er auch so auf 10+, zählt er normal – die fraktionale
+// Zählung sagt laut Pelland et al. das Wachstum am besten voraus.
+//
+// Was es für einzelne kleine Muskeln gibt (Stand Dez. 2026):
+// - Waden: Kassiano et al. 2024 (Int J Sports Med): 12 Sätze/Woche brachten am
+//   äußeren Wadenmuskel mehr Zuwachs als 6 – passt zur allgemeinen Skala.
+// - Mittraining wirkt, aber schwächer: Rudern ließ die Armbeuger etwa halb so
+//   stark wachsen wie Curls (≈5 % vs. 11 %) – stützt den Faktor 0,5. Gentil et
+//   al. 2013/2015: Curls zusätzlich zum Latzug brachten keinen Mehrzuwachs.
+// - Unterarme, Bauch, Nacken: keine Studie gefunden, die Satzzahlen vergleicht.
+//   Es kursieren nur Trainer-Schätzungen; die übernimmt die App nicht als Norm.
 export const ZONES = [
   { key: 'none', from: 0, label: 'nicht trainiert', color: '#2a2a2a' },
   { key: 'low', from: 0.01, label: 'wenig', range: 'unter 5', color: '#8a3b1a' },
@@ -117,6 +136,22 @@ export const ZONES = [
   { key: 'optimal', from: 10, label: 'optimal', range: '10–20', color: '#c8ff00' },
   { key: 'high', from: 20.01, label: 'sehr viel', range: 'über 20', color: '#4dff91' },
 ];
+
+/**
+ * Ruhige Darstellung für Muskeln, die nur nebenbei mittrainiert wurden –
+ * dasselbe gedämpfte Oliv wie "mittrainiert" im Muskel-Editor, damit Karte
+ * und Editor dieselbe Farbe für dasselbe benutzen.
+ */
+export const INDIRECT_ZONE = { key: 'indirect', label: 'nur mittrainiert', color: '#5f7a0a' };
+
+/**
+ * Zone eines Muskels: `perWeek` = Sätze pro Woche (fraktional), `direct` =
+ * davon direkte Sätze als Hauptmuskel. Nur mittrainiert und unter 10 -> neutral.
+ */
+export function zoneForMuscle(perWeek, direct) {
+  if (perWeek > 0 && !(direct > 0) && perWeek < 10) return INDIRECT_ZONE;
+  return zoneFor(perWeek);
+}
 
 /** Zone für einen Wert in Sätzen pro Woche. */
 export function zoneFor(perWeek) {
@@ -253,6 +288,7 @@ export function musclesFor(ex) {
  */
 export function setsByMuscle(workouts, exerciseById) {
   const sets = {};
+  const direct = {}; // nur Sätze als Hauptmuskel
   const byExercise = {};
   for (const w of workouts) {
     const ex = exerciseById(w.exId);
@@ -264,10 +300,13 @@ export function setsByMuscle(workouts, exerciseById) {
       const per = (byExercise[muscle] = byExercise[muscle] || {});
       per[ex.name] = (per[ex.name] || 0) + n * factor;
     };
-    m.primary.forEach((mu) => add(mu, 1));
+    m.primary.forEach((mu) => {
+      add(mu, 1);
+      direct[mu] = (direct[mu] || 0) + n;
+    });
     m.secondary.forEach((mu) => add(mu, 0.5));
   }
-  return { sets, byExercise };
+  return { sets, direct, byExercise };
 }
 
 /**
@@ -281,10 +320,10 @@ export function setsByMuscle(workouts, exerciseById) {
 export function muscleVolume(workouts, exerciseById, days, todayDS) {
   const from = shiftDay(todayDS, -(days - 1));
   const inRange = workouts.filter((w) => w.date >= from && w.date <= todayDS);
-  const { sets, byExercise } = setsByMuscle(inRange, exerciseById);
+  const { sets, direct, byExercise } = setsByMuscle(inRange, exerciseById);
   const perWeek = {};
   for (const [k, v] of Object.entries(sets)) perWeek[k] = (v * 7) / days;
-  return { sets, perWeek, byExercise };
+  return { sets, direct, perWeek, byExercise };
 }
 
 /**

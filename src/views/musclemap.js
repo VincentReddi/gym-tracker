@@ -7,7 +7,7 @@
 
 import { state, activeWorkouts, exerciseById } from '../state.js';
 import { BODY } from '../bodypaths.js';
-import { MUSCLES, ZONES, zoneFor, muscleVolume, lastTrained } from '../muscles.js';
+import { MUSCLES, ZONES, INDIRECT_ZONE, zoneForMuscle, muscleVolume, lastTrained } from '../muscles.js';
 import { localDS, escapeHtml } from '../utils.js';
 
 const NEGLECTED_AFTER = 10; // Tage ohne Training, ab denen ein Muskel auffällt
@@ -40,14 +40,16 @@ export function setBodyModel(model) {
 
 /** Legende: eine Farbe pro Zone, mit Satzbereich. */
 export function legendHtml() {
-  return ZONES.filter((z) => z.key !== 'none')
-    .map(
-      (z) =>
-        `<span class="mm-chip"><i style="background:${z.color}"></i>${z.range}${
-          z.key === 'optimal' ? ' <b>optimal</b>' : ''
-        }</span>`
-    )
-    .join('');
+  return (
+    ZONES.filter((z) => z.key !== 'none')
+      .map(
+        (z) =>
+          `<span class="mm-chip"><i style="background:${z.color}"></i>${z.range}${
+            z.key === 'optimal' ? ' <b>optimal</b>' : ''
+          }</span>`
+      )
+      .join('') + `<span class="mm-chip"><i style="background:${INDIRECT_ZONE.color}"></i>nur mittrainiert</span>`
+  );
 }
 
 /**
@@ -97,12 +99,14 @@ function infoHtml(vol, days) {
   if (!sets) {
     return `<b>${label}</b> · in diesem Zeitraum nicht trainiert <span class="mm-dim">(Richtwert: 10–20 Sätze pro Woche)</span>`;
   }
-  const zone = zoneFor(vol.perWeek[selected]);
+  const zone = zoneForMuscle(vol.perWeek[selected], vol.direct[selected]);
   const verdict = {
     low: 'wenig – Richtwert sind 10–20 Sätze pro Woche',
     mid: 'ausbaufähig – ab 10 Sätzen pro Woche bist du im optimalen Bereich',
     optimal: 'im optimalen Bereich',
     high: 'sehr viel – über 20 bringt meist nur noch wenig zusätzlich',
+    indirect:
+      'nur mittrainiert, kein Mangel. Für gezielten Aufbau gilt der allgemeine Richtwert von 10–20 Sätzen pro Woche.',
   }[zone.key];
   const per = vol.byExercise[selected] || {};
   const list = Object.entries(per)
@@ -148,7 +152,7 @@ export function renderMuscleMap() {
   const vol = muscleVolume(activeWorkouts(), exerciseById, days, today);
   const model = getBodyModel();
 
-  const fill = (m) => (vol.perWeek[m] > 0 ? zoneFor(vol.perWeek[m]).color : null);
+  const fill = (m) => (vol.perWeek[m] > 0 ? zoneForMuscle(vol.perWeek[m], vol.direct[m]).color : null);
   wrap.innerHTML = bodyFigure(model, 'front', fill, selected) + bodyFigure(model, 'back', fill, selected);
   const legend = document.getElementById('muscle-legend');
   if (legend && !legend.dataset.ready) {

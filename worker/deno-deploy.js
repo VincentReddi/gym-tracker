@@ -121,8 +121,10 @@ mittrainierte Muskeln 0,5. Orientierung für Muskelaufbau laut Studienlage: etwa
 ist wenig; über 20 bringt meist nur noch wenig zusätzlich. Das ist ein Richtwert,
 keine Pflicht: Muskeln, die laut Ziel keinen Fokus haben, dürfen darunter liegen —
 werte das dann nicht als Mangel. Ohne Ziel gilt ein ausgewogenes Ganzkörpertraining
-als Maßstab. Mittrainierte Kleinigkeiten (z.B. Unterarme, Nacken) musst du nicht
-erwähnen.
+als Maßstab. "nur_mittrainiert" nennt Muskeln, die diese Woche kein eigenes Training
+hatten und nur nebenbei mitgearbeitet haben: Für sie gibt es keinen belegten eigenen
+Richtwert – werte sie nicht als Mangel, außer das Trainingsziel verlangt sie
+ausdrücklich. Kleinigkeiten wie Unterarme oder Nacken musst du nicht erwähnen.
 
 Regeln: Stütze dich AUSSCHLIESSLICH auf die gelieferten Daten und erfinde keine Zahlen.
 Gib KEINE medizinischen oder ernährungsbezogenen Empfehlungen.
@@ -245,6 +247,10 @@ function isAnalysisDay(now = new Date()) {
 function cleanSummary(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
 
+  const nurMittrainiert = Array.isArray(raw.nur_mittrainiert)
+    ? [...new Set(raw.nur_mittrainiert.filter((k) => MUSCLE_LABELS.has(k)))]
+    : [];
+
   const muskelSaetze = {};
   const ms = raw.muskel_saetze;
   if (ms && typeof ms === 'object' && !Array.isArray(ms)) {
@@ -289,6 +295,7 @@ function cleanSummary(raw) {
     vorwoche_volumen_kg: num(raw.vorwoche_volumen_kg, 10000000),
     muskelgruppen_sessions: muskelgruppen,
     muskel_saetze: muskelSaetze,
+    nur_mittrainiert: nurMittrainiert,
     uebungen,
     ziel: goalText(raw.ziel),
   };
