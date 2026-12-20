@@ -1,7 +1,7 @@
 // Service Worker: App-Shell offline verfügbar machen + Fremd-Assets zur Laufzeit cachen.
 // Relative Pfade, damit es sowohl auf localhost (/) als auch auf GitHub Pages (/gym-tracker/) läuft.
 
-const CACHE = 'gymtracker-v8';
+const CACHE = 'gymtracker-v9';
 
 const ASSETS = [
   './',
@@ -55,7 +55,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
   // Sync-Aufrufe niemals cachen -> immer ans Netz.
-  if (url.hostname === 'api.github.com') return;
+  if (url.hostname === 'api.github.com' || url.hostname === 'gist.githubusercontent.com') return;
 
   const sameOrigin = url.origin === self.location.origin;
 
@@ -64,8 +64,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          // Nur echte Antworten cachen – sonst ersetzt eine 404/500 offline die App-Datei
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+          }
           return res;
         })
         .catch(() =>

@@ -13,7 +13,7 @@
 // Für echte Mehrbenutzer-Authentifizierung bräuchte es ein Backend.
 
 import { state, KEYS, loadLocalForUser, emptySettings } from './state.js';
-import { cancelPendingSync } from './sync.js';
+import { cancelPendingSync, flushSync } from './sync.js';
 import { cap } from './utils.js';
 
 // --- Profile ------------------------------------------------------------
@@ -136,7 +136,16 @@ export function finishLogin(profile) {
   if (onLoggedIn) onLoggedIn(name);
 }
 
-export function doLogout() {
+export async function doLogout() {
+  // Erst hochladen, was noch fehlt: Meldet sich danach auf diesem Gerät ein
+  // anderes Profil an, überschreibt es den lokalen Speicher.
+  if (!(await flushSync())) {
+    const go = confirm(
+      'Deine letzten Änderungen sind noch nicht im Gist (keine Verbindung?).\n\n' +
+        'Öffnest du nach dem Abmelden auf diesem Gerät ein anderes Profil, gehen sie verloren. Trotzdem abmelden?'
+    );
+    if (!go) return;
+  }
   cancelPendingSync();
   state.currentUser = null;
   localStorage.removeItem(KEYS.currentUser);

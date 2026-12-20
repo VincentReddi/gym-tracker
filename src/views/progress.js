@@ -82,7 +82,8 @@ export function renderChart() {
   });
   const max = Math.max(...values);
   const avg = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
-  const diff = values.length > 1 ? values[values.length - 1] - values[0] : 0;
+  // auf 0,01 runden: 21.25 - 20.1 ergäbe sonst 1.1499999999999986
+  const diff = values.length > 1 ? Math.round((values[values.length - 1] - values[0]) * 100) / 100 : 0;
   metricsEl.innerHTML = `
     <div class="metric-card"><div class="metric-label">Bestleistung</div><div class="metric-val">${max} kg</div></div>
     <div class="metric-card"><div class="metric-label">Durchschnitt</div><div class="metric-val">${avg} kg</div></div>

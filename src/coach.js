@@ -136,10 +136,23 @@ export function getCachedAnalysis(date = new Date()) {
   return c && c.week === weekKey(date) ? c.text : null;
 }
 
-/** Sonntag der übernächsten Woche-Grenze: wann es die nächste Analyse gibt. */
-function nextAnalysisDay(date = new Date()) {
+/**
+ * Die Analyse der Vorwoche – sie bleibt sichtbar, bis es am Sonntag die neue
+ * gibt. Früher verschwand sie schon am Montag nach dem Erstellen.
+ */
+export function getLastWeekAnalysis(date = new Date()) {
+  if (state.demo) return null;
+  const prev = mondayOf(date);
+  prev.setDate(prev.getDate() - 7);
+  const c = state.settings.coach;
+  return c && c.week === localDS(prev) ? c : null;
+}
+
+/** Wann gibt es die nächste Analyse? (Sonntag, YYYY-MM-DD) */
+function nextAnalysisDay(date = new Date(), hasThisWeek = true) {
   const d = mondayOf(date);
-  d.setDate(d.getDate() + 13);
+  // Analyse dieser Woche da -> nächste Woche; sonst diesen Sonntag
+  d.setDate(d.getDate() + (hasThisWeek ? 13 : 6));
   return localDS(d);
 }
 
@@ -173,9 +186,19 @@ function coachStatus() {
   const days = weekTrainingDays();
   const cached = getCachedAnalysis();
   if (cached) return { kind: 'ready', days, cached };
+  const last = getLastWeekAnalysis();
+  if (isSunday() && days >= 2) return { kind: 'can-generate', days, last };
+  if (last) return { kind: 'last', days, last };
   if (!isSunday()) return { kind: 'wait-sunday', days };
-  if (days < 2) return { kind: 'need-more', days };
-  return { kind: 'can-generate', days };
+  return { kind: 'need-more', days };
+}
+
+/** Analyse der Vorwoche mit Hinweis, wann die nächste kommt. */
+function lastAnalysisHtml(last) {
+  return `<div class="coach-analysis">${analysisHtml(last.text)}</div>
+      <div class="coach-meta">Analyse der Woche ab ${deDate(last.week)} · die nächste gibt's am Sonntag, ${deDate(
+        nextAnalysisDay(new Date(), false)
+      )}</div>`;
 }
 
 function analysisHtml(text) {
@@ -215,6 +238,10 @@ export function renderCoach() {
          <button class="btn btn-primary" data-action="coach-generate">🤖 Wochen-Analyse erstellen</button>
          <div class="coach-note">Die Analyse gibt's einmal pro Woche – trag vorher alle Trainings dieser Woche ein.</div>`
       : notConfiguredHtml();
+    return;
+  }
+  if (st.kind === 'last') {
+    el.innerHTML = lastAnalysisHtml(st.last);
     return;
   }
   if (st.kind === 'need-more') {
@@ -280,7 +307,12 @@ export function renderCoachCard() {
   const st = coachStatus();
   let inner;
 
-  if (st.kind === 'ready') {
+  if (st.kind === 'last') {
+    const preview = st.last.text.replace(/\s+/g, ' ').slice(0, 90);
+    inner = `<div class="coach-card-title">🤖 Deine letzte Wochen-Analyse</div>
+      <div class="coach-card-sub">${escapeHtml(preview)}…</div>
+      <button class="btn coach-card-btn" data-tab="coach">Ansehen</button>`;
+  } else if (st.kind === 'ready') {
     const preview = st.cached.replace(/\s+/g, ' ').slice(0, 90);
     inner = `<div class="coach-card-title">✨ Deine Wochen-Analyse ist da</div>
       <div class="coach-card-sub">${escapeHtml(preview)}…</div>
