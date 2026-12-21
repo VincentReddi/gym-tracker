@@ -12,6 +12,7 @@ import {
   deletePlan,
   PLAN_NAME_MAX,
 } from '../state.js';
+import { groupExercises } from '../muscles.js';
 import { save } from '../sync.js';
 import { getSession, doneItems, openItems } from '../session.js';
 import { localDS, deDate, escapeHtml, toast } from '../utils.js';
@@ -165,10 +166,8 @@ function renderEditor() {
           : ''
       }</div>`;
 
-  const groups = {};
-  all.forEach((e) => (groups[e.muscle] = groups[e.muscle] || []).push(e));
   $('pe-pool').innerHTML = all.length
-    ? Object.entries(groups)
+    ? groupExercises(all)
         .map(
           ([muscle, list]) => `<div class="restart-group">${escapeHtml(muscle)}</div><div class="me-chiprow">${list
             .map((e) => {

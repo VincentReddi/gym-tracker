@@ -1,7 +1,7 @@
 // Dashboard: Heatmap, Monatskennzahlen, Fortschritts-Chart, letzte Sessions.
 
 import { state, activeWorkouts, activeExercises, exerciseById, statsWorkouts, isLegacy, restartOf } from '../state.js';
-import { localDS, deDate, escapeHtml, workVolume, workMax } from '../utils.js';
+import { localDS, deDate, escapeHtml, exerciseOptions, workVolume, workMax } from '../utils.js';
 
 let dashChartInstance = null;
 
@@ -172,8 +172,7 @@ export function populateDashChartSelect() {
   const exs = activeExercises().filter((e) => used.includes(e.id));
   const prev = sel.value;
   sel.innerHTML =
-    '<option value="">Übung wählen</option>' +
-    exs.map((e) => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('');
+    '<option value="">Übung wählen</option>' + exerciseOptions(exs);
   if (prev && exs.some((e) => String(e.id) === prev)) sel.value = prev;
   else if (exs.length) sel.value = (exs.find((e) => withStats.has(e.id)) || exs[0]).id;
 }

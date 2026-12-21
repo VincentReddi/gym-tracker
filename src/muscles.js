@@ -267,6 +267,26 @@ const BY_GROUP = {
   Core: { p: ['abs'], s: ['obliques'] },
 };
 
+const GROUP_ORDER = [...Object.keys(BY_GROUP), 'Sonstige'];
+
+/**
+ * Übungen nach Muskelgruppe sortiert: [[gruppe, übungen], ...] in fester
+ * Reihenfolge, innerhalb der Gruppe alphabetisch. Unbekannte Gruppen
+ * (ältere Daten) stehen hinten.
+ */
+export function groupExercises(exercises) {
+  const groups = new Map();
+  for (const e of exercises) {
+    const g = e.muscle || 'Sonstige';
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(e);
+  }
+  const rank = (g) => (GROUP_ORDER.includes(g) ? GROUP_ORDER.indexOf(g) : GROUP_ORDER.length);
+  return [...groups]
+    .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b, 'de'))
+    .map(([g, list]) => [g, list.sort((a, b) => a.name.localeCompare(b.name, 'de'))]);
+}
+
 export function normalizeName(name) {
   return String(name || '')
     .toLowerCase()

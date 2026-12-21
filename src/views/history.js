@@ -2,16 +2,13 @@
 
 import { state, activeWorkouts, activeExercises, exerciseById, isLegacy } from '../state.js';
 import { save } from '../sync.js';
-import { deDate, toast, escapeHtml, workVolume, workMax } from '../utils.js';
+import { deDate, toast, escapeHtml, exerciseOptions, workVolume, workMax } from '../utils.js';
 
 export function populateFilterSelect() {
   const used = [...new Set(activeWorkouts().map((w) => w.exId))];
   document.getElementById('filter-exercise').innerHTML =
     '<option value="">Alle Übungen</option>' +
-    activeExercises()
-      .filter((e) => used.includes(e.id))
-      .map((e) => `<option value="${e.id}">${escapeHtml(e.name)}</option>`)
-      .join('');
+    exerciseOptions(activeExercises().filter((e) => used.includes(e.id)));
 }
 
 export function renderHistory() {

@@ -2,7 +2,7 @@
 // Neu gestartete Übungen (Einstellungen) zählen erst ab ihrem Neustart.
 
 import { state, activeWorkouts, activeExercises, statsWorkouts } from '../state.js';
-import { deDate, escapeHtml, workVolume, workMax } from '../utils.js';
+import { deDate, exerciseOptions, workVolume, workMax } from '../utils.js';
 import { chartOptions, showChartOrHint, restartHint } from './dashboard.js';
 
 let chartInstance = null;
@@ -13,10 +13,7 @@ export function populateChartSelect() {
   const prev = sel.value;
   sel.innerHTML =
     '<option value="">Übung wählen</option>' +
-    activeExercises()
-      .filter((e) => used.includes(e.id))
-      .map((e) => `<option value="${e.id}">${escapeHtml(e.name)}</option>`)
-      .join('');
+    exerciseOptions(activeExercises().filter((e) => used.includes(e.id)));
   if (prev) sel.value = prev;
 }
 

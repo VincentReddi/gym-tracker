@@ -13,6 +13,7 @@ import { labelFor, saveToken, removeToken, resetGistFor } from '../auth.js';
 import { openGoalDialog } from '../goal.js';
 import { showWhatsNew, APP_VERSION } from '../whatsnew.js';
 import { aiUsed, AI_MONTHLY_LIMIT } from '../classify.js';
+import { groupExercises } from '../muscles.js';
 import { getBodyModel, setBodyModel } from './musclemap.js';
 import { localDS, deDate, escapeHtml, toast } from '../utils.js';
 
@@ -80,9 +81,7 @@ function openRestart() {
 
 function renderRestartList() {
   const checked = new Set([...document.querySelectorAll('#restart-list input:checked')].map((i) => i.value));
-  const groups = {};
-  for (const e of activeExercises()) (groups[e.muscle] = groups[e.muscle] || []).push(e);
-  $('restart-list').innerHTML = Object.entries(groups)
+  $('restart-list').innerHTML = groupExercises(activeExercises())
     .map(
       ([muscle, list]) =>
         `<div class="restart-group">${escapeHtml(muscle)}</div>` +

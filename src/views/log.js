@@ -4,7 +4,7 @@ import { state, activeExercises, activeWorkouts, isLegacy, exerciseById, addWork
 import { save } from '../sync.js';
 import { readDraft, writeDraft, clearDraft } from '../draft.js';
 import { emptySet, isFilled, setRowsHtml, parseSets, lastWorkoutOf, toInput } from './sets.js';
-import { localDS, deDate, toast, escapeHtml, workSets, workVolume } from '../utils.js';
+import { localDS, deDate, toast, exerciseOptions, workSets, workVolume } from '../utils.js';
 
 // Kalendertag, an dem das Datumsfeld zuletzt auf "heute" gesetzt wurde.
 let filledOn = null;
@@ -55,7 +55,7 @@ function leaveStaleDraft() {
 export function populateLogSelect() {
   document.getElementById('log-exercise').innerHTML =
     '<option value="">- Übung wählen -</option>' +
-    activeExercises().map((e) => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('');
+    exerciseOptions(activeExercises());
   formExId = null;
   if (restoreDraft()) return;
   leaveStaleDraft();

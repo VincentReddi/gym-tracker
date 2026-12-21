@@ -19,7 +19,7 @@ import {
 } from '../session.js';
 import { plansHtml } from './plans.js';
 import { emptySet, setRowsHtml, lastWorkoutOf, setsText } from './sets.js';
-import { localDS, deDate, escapeHtml, toast } from '../utils.js';
+import { localDS, deDate, escapeHtml, exerciseOptions, toast } from '../utils.js';
 
 const $ = (id) => document.getElementById(id);
 const CHECK =
@@ -102,7 +102,7 @@ function extraSelect(open) {
   if (!options.length) return '';
   return `<select id="session-extra" aria-label="Extra-Übung hinzufügen">
     <option value="">+ Extra-Übung hinzufügen</option>
-    ${options.map((e) => `<option value="${e.id}">${escapeHtml(e.name)}</option>`).join('')}
+    ${exerciseOptions(options)}
   </select>`;
 }
 

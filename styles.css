@@ -79,7 +79,11 @@ input:focus, select:focus { border-color: var(--accent); }
 input[type="number"] { -moz-appearance: textfield; }
 input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 select { max-width: 100%; min-width: 0; } /* lange Übungsnamen sprengen sonst die Seite */
-select option { background: var(--surface2); }
+select option, select optgroup { background: var(--surface2); }
+/* iOS gibt Datumsfeldern sonst eine eigene Breite vor und ignoriert unsere:
+   Das Feld ragte in die Übungs-Auswahl daneben. Ohne System-Optik gilt width. */
+input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; min-height: 2.7em; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
@@ -247,7 +251,9 @@ textarea:focus { border-color: var(--accent); }
   .tabs { width: 100%; }
   .tab { flex: 1; text-align: center; padding: 8px 2px; font-size: 11px; }
   main { padding: 0.75rem; }
-  .grid2 { grid-template-columns: 1fr 1fr; }
+  /* Datum fest und schmal, der Rest gehört dem Übungsnamen */
+  .grid2 { grid-template-columns: 140px minmax(0, 1fr); }
+  #log-date { width: 140px; }
   .grid3 { grid-template-columns: 1fr; }
   .card { padding: 1rem; }
   .set-grid, .set-head { grid-template-columns: 36px 1fr 1fr 30px; gap: 6px; }

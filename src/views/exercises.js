@@ -10,7 +10,7 @@
 import { state, activeExercises, activeWorkouts, exerciseById } from '../state.js';
 import { save } from '../sync.js';
 import { toast, escapeHtml } from '../utils.js';
-import { musclesFor, detectMuscles, groupFor } from '../muscles.js';
+import { musclesFor, detectMuscles, groupFor, groupExercises } from '../muscles.js';
 import { canUseAI, classifyExercise, aiLeft, AI_MONTHLY_LIMIT } from '../classify.js';
 import { AI_ENDPOINT } from '../coach.js';
 import { describeMuscles } from './musclemap.js';
@@ -195,13 +195,8 @@ export function renderExercises() {
     el.innerHTML = '<div class="empty">Noch keine Übungen erstellt.</div>';
     return;
   }
-  const groups = {};
-  exs.forEach((e) => {
-    if (!groups[e.muscle]) groups[e.muscle] = [];
-    groups[e.muscle].push(e);
-  });
   el.innerHTML =
-    Object.entries(groups)
+    groupExercises(exs)
       .map(
         ([muscle, list]) =>
           `<div class="muscle-section">

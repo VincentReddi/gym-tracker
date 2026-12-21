@@ -1,4 +1,6 @@
-// Kleine, seiteneffektfreie Helfer.
+// Kleine Helfer ohne eigenen Zustand.
+
+import { groupExercises } from './muscles.js';
 
 /** Date -> lokaler ISO-Datumsstring (YYYY-MM-DD), ohne UTC-Verschiebung. */
 export function localDS(d) {
@@ -28,6 +30,18 @@ export function escapeHtml(s) {
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])
   );
+}
+
+/** <option>-Liste für Übungs-Auswahlfelder, gruppiert nach Muskelgruppe. */
+export function exerciseOptions(exercises) {
+  return groupExercises(exercises)
+    .map(
+      ([group, list]) =>
+        `<optgroup label="${escapeHtml(group)}">${list
+          .map((e) => `<option value="${e.id}">${escapeHtml(e.name)}</option>`)
+          .join('')}</optgroup>`
+    )
+    .join('');
 }
 
 /** Kurze Toast-Meldung unten rechts. */
