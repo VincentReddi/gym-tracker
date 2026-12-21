@@ -22,6 +22,7 @@ import {
   addSet,
   removeSet,
   toggleWarmup,
+  toggleWarmupSwitch,
   saveWorkout,
   renderTodaySummary,
   onSetInput,
@@ -228,6 +229,7 @@ function wireEvents() {
   setsC.addEventListener('click', (e) => {
     const del = e.target.closest('[data-action="del-set"]');
     if (del) return removeSet(parseInt(del.dataset.index));
+    if (e.target.closest('[data-action="switch-warmup"]')) return toggleWarmupSwitch();
     const warm = e.target.closest('[data-action="toggle-warmup"]');
     if (warm) toggleWarmup(parseInt(warm.dataset.index));
   });

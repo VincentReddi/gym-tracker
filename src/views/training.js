@@ -18,7 +18,7 @@ import {
   finishSession,
 } from '../session.js';
 import { plansHtml } from './plans.js';
-import { emptySet, setRowsHtml, lastWorkoutOf, setsText } from './sets.js';
+import { emptySet, renderSetForm, switchWarmup, lastWorkoutOf, setsText } from './sets.js';
 import { localDS, deDate, escapeHtml, exerciseOptions, toast } from '../utils.js';
 
 const $ = (id) => document.getElementById(id);
@@ -83,8 +83,7 @@ function exerciseCard(it, i, no) {
     ${
       open
         ? `<div class="se-body">
-      <div class="set-head"><span>Satz</span><span>Gewicht (kg)</span><span>Wdh.</span><span></span></div>
-      <div class="se-sets">${setRowsHtml(it.sets)}</div>
+      <div class="se-sets"></div>
       <div class="se-actions">
         <button type="button" class="btn" data-se="add-set">+ Satz</button>
         <button type="button" class="btn btn-primary" data-se="save">${CHECK}Speichern</button>
@@ -147,6 +146,7 @@ function renderSession() {
       <button type="button" class="btn${open.length ? '' : ' btn-primary'}" data-se="finish">Training abschließen</button>
       <label class="se-date">Datum <input type="date" id="session-date" value="${s.date}" max="${today}" /></label>
     </div>`;
+  if (current !== null) renderSetForm(itemCard(current).querySelector('.se-sets'), s.items[current].sets);
   tick();
 }
 
@@ -185,7 +185,7 @@ function onSessionClick(e) {
   const i = Number(card.dataset.item);
   const editSets = (change) => {
     changeSets(i, change);
-    card.querySelector('.se-sets').innerHTML = setRowsHtml(getSession().items[i].sets);
+    renderSetForm(card.querySelector('.se-sets'), getSession().items[i].sets);
   };
   const n = Number(b.dataset.index);
   switch (b.dataset.se || b.dataset.action) {
@@ -196,6 +196,8 @@ function onSessionClick(e) {
       return editSets((sets) => sets.push(emptySet()));
     case 'del-set':
       return editSets((sets) => sets.splice(n, 1));
+    case 'switch-warmup':
+      return editSets((sets) => switchWarmup(sets, getSession().items[i].exId));
     case 'toggle-warmup':
       return editSets((sets) => (sets[n].warmup = !sets[n].warmup));
     case 'save': {

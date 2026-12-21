@@ -7,8 +7,43 @@ import { workSets } from '../utils.js';
 export const emptySet = () => ({ kg: '', reps: '' });
 export const isFilled = (sets) => sets.some((s) => s.kg !== '' || s.reps !== '');
 
+// Beim Ausschalten entfernte Aufwärmsätze, damit Wiedereinschalten sie zurückholt
+const removed = new WeakMap();
+
+/**
+ * Schalter "Aufwärmsatz": an = oben kommt ein Aufwärmsatz dazu (mit den Werten
+ * vom letzten Mal, falls es welche gibt), aus = Aufwärmsätze raus.
+ */
+export function switchWarmup(sets, exId) {
+  const warm = sets.filter((s) => s.warmup);
+  if (warm.length) {
+    removed.set(sets, warm);
+    const work = sets.filter((s) => !s.warmup);
+    sets.splice(0, sets.length, ...(work.length ? work : [emptySet()]));
+    return;
+  }
+  const last = exId && lastWorkoutOf(exId);
+  const known = removed.get(sets) || (last ? toInput(last.sets.filter((s) => s.warmup)) : []);
+  sets.unshift(...(known.length ? known : [{ ...emptySet(), warmup: true }]));
+}
+
+/** Schalter, Spaltenköpfe und Sätze in `el` zeichnen bzw. auffrischen. */
+export function renderSetForm(el, sets) {
+  if (!el.querySelector('.set-rows')) {
+    el.innerHTML = `<button type="button" class="warm-switch" role="switch" data-action="switch-warmup">
+        <span class="warm-label">Aufwärmsatz<span class="warm-sub">zählt nicht als Arbeitssatz</span></span>
+        <span class="warm-track" aria-hidden="true"></span>
+      </button>
+      <div class="set-head"><span>Satz</span><span>Gewicht (kg)</span><span>Wdh.</span><span></span></div>
+      <div class="set-rows"></div>
+      <div class="warm-hint">Noch ein Satz zum Aufwärmen? Tipp auf seine Nummer, dann wird ein W daraus.</div>`;
+  }
+  el.querySelector('.warm-switch').setAttribute('aria-checked', sets.some((s) => s.warmup));
+  el.querySelector('.set-rows').innerHTML = setRowsHtml(sets);
+}
+
 /** Eingabezeilen: Satznummer (antippen = Aufwärmsatz), Gewicht, Wiederholungen, Löschen. */
-export function setRowsHtml(sets) {
+function setRowsHtml(sets) {
   let n = 0; // Arbeitssätze zählen weiter, Aufwärmsätze heißen "W"
   return sets
     .map(
