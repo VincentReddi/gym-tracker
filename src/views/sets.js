@@ -27,16 +27,14 @@ export function switchWarmup(sets, exId) {
   sets.unshift(...(known.length ? known : [{ ...emptySet(), warmup: true }]));
 }
 
-/** Schalter, Spaltenköpfe und Sätze in `el` zeichnen bzw. auffrischen. */
+/** Spaltenköpfe, Sätze und Aufwärm-Schalter in `el` zeichnen bzw. auffrischen. */
 export function renderSetForm(el, sets) {
   if (!el.querySelector('.set-rows')) {
-    el.innerHTML = `<button type="button" class="warm-switch" role="switch" data-action="switch-warmup">
-        <span class="warm-label">Aufwärmsatz<span class="warm-sub">zählt nicht als Arbeitssatz</span></span>
-        <span class="warm-track" aria-hidden="true"></span>
-      </button>
-      <div class="set-head"><span>Satz</span><span>Gewicht (kg)</span><span>Wdh.</span><span></span></div>
+    el.innerHTML = `<div class="set-head"><span>Satz</span><span>Gewicht (kg)</span><span>Wdh.</span><span></span></div>
       <div class="set-rows"></div>
-      <div class="warm-hint">Noch ein Satz zum Aufwärmen? Tipp auf seine Nummer, dann wird ein W daraus.</div>`;
+      <button type="button" class="warm-switch" role="switch" data-action="switch-warmup" title="Zählt nicht als Arbeitssatz">
+        <span class="warm-track" aria-hidden="true"></span>Aufwärmsatz
+      </button>`;
   }
   el.querySelector('.warm-switch').setAttribute('aria-checked', sets.some((s) => s.warmup));
   el.querySelector('.set-rows').innerHTML = setRowsHtml(sets);
