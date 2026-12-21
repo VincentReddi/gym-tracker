@@ -71,6 +71,8 @@ export function renderHeatmap() {
   // Monatsname genau über seiner Spalte. Früher wurde mit festen 16 px pro
   // Spalte gerechnet – auf dem Handy sind es 14 px, und die Namen wanderten
   // nach rechts ("Nov" über der Dezember-Woche).
+  // Beginnt der nächste Monat gleich in der Nachbarspalte, passt der erste Name nicht mehr hin.
+  if (monthAt[1] || monthAt[2]) delete monthAt[0];
   const mr = document.getElementById('heatmap-month-row');
   mr.innerHTML = cols.map((_, w) => `<div class="hm-month-lbl">${monthAt[w] || ''}</div>`).join('');
   mr.style.display = 'flex';

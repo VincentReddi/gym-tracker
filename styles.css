@@ -78,6 +78,7 @@ input, select { width: 100%; padding: 9px 12px; border-radius: var(--radius-sm);
 input:focus, select:focus { border-color: var(--accent); }
 input[type="number"] { -moz-appearance: textfield; }
 input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+select { max-width: 100%; min-width: 0; } /* lange Übungsnamen sprengen sonst die Seite */
 select option { background: var(--surface2); }
 
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -118,6 +119,7 @@ select option { background: var(--surface2); }
 .log-date { font-weight: 500; font-size: 13px; color: var(--text); margin-bottom: 2px; }
 
 .chart-wrap { position: relative; height: 230px; margin: 1rem 0; }
+.chart-wrap canvas { max-width: 100%; }
 .chart-btns { display: flex; gap: 6px; }
 .chart-btn { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border2); background: transparent; font-size: 12px; font-family: 'DM Sans', sans-serif; font-weight: 500; color: var(--text2); cursor: pointer; transition: all 0.15s; }
 .chart-btn.active { background: rgba(200,255,0,0.12); color: var(--accent); border-color: rgba(200,255,0,0.35); }
