@@ -46,10 +46,9 @@ export function renderHeatmap() {
   start.setDate(start.getDate() - (WEEKS - 1) * 7);
 
   const cols = [];
-  const monthLabels = [];
+  const monthAt = {}; // Spalte -> Monatsname
   let cur = new Date(start);
   let lastMonth = -1;
-  const cellW = 16;
 
   for (let w = 0; w < WEEKS; w++) {
     const cells = [];
@@ -61,22 +60,19 @@ export function renderHeatmap() {
       cells.push({ ds, count: isFuture ? -1 : count, label });
       if (d === 0 && cur.getMonth() !== lastMonth && !isFuture) {
         lastMonth = cur.getMonth();
-        monthLabels.push({ col: w, label: cur.toLocaleDateString('de-DE', { month: 'short' }) });
+        monthAt[w] = cur.toLocaleDateString('de-DE', { month: 'short' });
       }
       cur.setDate(cur.getDate() + 1);
     }
     cols.push(cells);
   }
 
-  let mhtml = '';
-  let lastCol = 0;
-  monthLabels.forEach((m) => {
-    if (m.col > lastCol) mhtml += `<div style="width:${(m.col - lastCol) * cellW}px;flex-shrink:0;"></div>`;
-    mhtml += `<div class="hm-month-lbl" style="width:${cellW}px;flex-shrink:0;">${m.label}</div>`;
-    lastCol = m.col + 1;
-  });
+  // Ein Platz pro Spalte, gleich breit wie die Zellen (CSS): so steht jeder
+  // Monatsname genau über seiner Spalte. Früher wurde mit festen 16 px pro
+  // Spalte gerechnet – auf dem Handy sind es 14 px, und die Namen wanderten
+  // nach rechts ("Nov" über der Dezember-Woche).
   const mr = document.getElementById('heatmap-month-row');
-  mr.innerHTML = mhtml;
+  mr.innerHTML = cols.map((_, w) => `<div class="hm-month-lbl">${monthAt[w] || ''}</div>`).join('');
   mr.style.display = 'flex';
 
   document.getElementById('heatmap-day-labels').innerHTML = ['Mo', '', 'Mi', '', 'Fr', '', 'So']
@@ -114,18 +110,57 @@ export function renderHeatmap() {
 
   const tip = document.getElementById('hm-tooltip');
   grid.querySelectorAll('.heatmap-cell[data-ds]').forEach((cell) => {
-    cell.addEventListener('mouseenter', () => {
+    cell.addEventListener('mouseenter', (e) => {
       tip.innerHTML = tipMap[cell.dataset.ds] || '';
       tip.style.display = 'block';
+      placeTip(tip, e.clientX, e.clientY);
     });
-    cell.addEventListener('mousemove', (e) => {
-      tip.style.left = e.clientX + 14 + 'px';
-      tip.style.top = e.clientY - tip.offsetHeight - 10 + 'px';
-    });
-    cell.addEventListener('mouseleave', () => {
-      tip.style.display = 'none';
-    });
+    cell.addEventListener('mousemove', (e) => placeTip(tip, e.clientX, e.clientY));
+    cell.addEventListener('mouseleave', hideTip);
   });
+  wireTipHiding();
+}
+
+/**
+ * Tooltip neben den Finger/Mauszeiger setzen – aber immer ganz im Bild:
+ * Rechts kein Platz -> links davon; oben kein Platz -> darunter.
+ */
+function placeTip(tip, x, y) {
+  const m = 8;
+  const vw = document.documentElement.clientWidth;
+  const vh = window.innerHeight;
+  const w = tip.offsetWidth;
+  const h = tip.offsetHeight;
+  let left = x + 14;
+  if (left + w > vw - m) left = x - w - 14;
+  left = Math.max(m, Math.min(left, vw - w - m));
+  let top = y - h - 10;
+  if (top < m) top = y + 18;
+  top = Math.max(m, Math.min(top, vh - h - m));
+  tip.style.left = left + 'px';
+  tip.style.top = top + 'px';
+}
+
+function hideTip() {
+  const tip = document.getElementById('hm-tooltip');
+  if (tip) tip.style.display = 'none';
+}
+
+// Auf dem Handy gibt es kein "Maus verlässt Zelle": beim Scrollen oder Tippen
+// daneben das Tooltip schließen, statt es stehen zu lassen.
+let tipHidingWired = false;
+function wireTipHiding() {
+  if (tipHidingWired) return;
+  tipHidingWired = true;
+  window.addEventListener('scroll', hideTip, { passive: true });
+  document.querySelector('.heatmap-wrap')?.addEventListener('scroll', hideTip, { passive: true });
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      if (!e.target.closest('.heatmap-cell')) hideTip();
+    },
+    { passive: true }
+  );
 }
 
 export function populateDashChartSelect() {
