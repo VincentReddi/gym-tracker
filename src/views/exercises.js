@@ -21,6 +21,11 @@ const $ = (id) => document.getElementById(id);
 // Vor dem Anlegen im Editor gewählte Muskeln (überschreibt die Erkennung).
 let pending = null;
 let adding = false;
+let onCreated = null; // Callback(übung) – z.B. um sie direkt in ein Training zu packen
+
+export function initExercises(cb) {
+  onCreated = cb;
+}
 
 // --- Anlegen ----------------------------------------------------------------
 
@@ -89,6 +94,7 @@ function create(name, sel, source) {
   renderExercises();
   renderDetectPreview();
   toast(source === 'ai' ? 'Übung hinzugefügt – Muskeln von der KI zugeordnet' : 'Übung hinzugefügt!');
+  if (onCreated) onCreated(ex);
 }
 
 export async function addExercise() {

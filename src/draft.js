@@ -16,9 +16,17 @@ const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // ältere Entwürfe verfallen
 const RESUME_MS = 3 * 60 * 60 * 1000; // so lange startet die App direkt im Loggen-Tab
 
 const key = () => 'gym_draft_' + state.currentUser;
-const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+export const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 // Nur Zahlen (als Text, wie im Eingabefeld) – der Wert landet wieder im HTML.
 const num = (v) => (v !== '' && v != null && Number.isFinite(Number(v)) ? String(v) : '');
+
+/** Sätze aus dem Speicher prüfen (Entwurf und laufendes Training). */
+export const cleanDraftSets = (sets) =>
+  (Array.isArray(sets) ? sets : []).map((s) => ({
+    kg: num(s && s.kg),
+    reps: num(s && s.reps),
+    warmup: !!(s && s.warmup),
+  }));
 
 export function clearDraft() {
   try {
@@ -48,7 +56,7 @@ export function readDraft() {
   return {
     exId: Number(d.exId) || null,
     date: d.date > today ? today : d.date,
-    sets: d.sets.map((s) => ({ kg: num(s && s.kg), reps: num(s && s.reps), warmup: !!(s && s.warmup) })),
+    sets: cleanDraftSets(d.sets),
     touched: !!d.touched,
     startedOn: d.startedOn,
     savedAt: Number(d.savedAt),

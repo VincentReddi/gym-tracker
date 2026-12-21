@@ -1,37 +1,21 @@
 // "Was ist neu"-Screen – zeigt nach einem Update einmalig kompakt die Neuerungen.
 // Merkt sich die zuletzt gesehene Version in localStorage, damit er nur einmal erscheint.
 
-export const APP_VERSION = '2.5';
+export const APP_VERSION = '2.6';
 const SEEN_KEY = 'gym_seen_version';
 
 const NOTES = [
   {
-    icon: '🫀',
-    text: 'Muskel-Karte auf dem Dashboard: welche Muskeln wie viel bekommen. Grün heißt 10–20 Sätze pro Woche – laut Studienlage der übliche Zielbereich für Muskelaufbau.',
+    icon: '🏋️',
+    text: 'Trainings: Stell dir auf der Startseite deinen Ablauf zusammen. Mit „Starten“ stehen beim Loggen alle Übungen untereinander – was du speicherst, verschwindet aus der Liste.',
   },
   {
-    icon: '🎯',
-    text: 'Dein Trainingsziel: Sag dem KI-Coach in 1–2 Sätzen, worauf du hinarbeitest – die Wochenanalyse richtet sich danach.',
+    icon: '🏆',
+    text: 'Am Ende siehst du Dauer, Sätze, Volumen und neue Bestleistungen.',
   },
   {
-    icon: '🤖',
-    text: 'Der KI-Coach sieht jetzt, welche Muskeln du trainiert hast. Die Analyse gibt es einmal pro Woche am Sonntag.',
-  },
-  {
-    icon: '🧠',
-    text: 'Neue Übungen: Die Muskeln werden automatisch erkannt – bei unbekannten Namen per KI (20× pro Monat). Tipp auf eine Übung, um sie anzupassen.',
-  },
-  {
-    icon: '🔥',
-    text: 'Aufwärmsätze: Beim Loggen auf die Satznummer tippen macht ein „W" daraus – der Satz wird gespeichert, zählt aber nicht für Volumen, Bestleistungen und Muskel-Karte.',
-  },
-  {
-    icon: '⚙️',
-    text: 'Neue Einstellungen (Zahnrad oben rechts): Übungen einzeln neu starten – z. B. nach neuen Geräten. Verlauf und Heatmap bleiben.',
-  },
-  {
-    icon: '📅',
-    text: 'Behoben: Trainings landen nicht mehr am Vortag, wenn die App über Nacht offen war.',
+    icon: '💾',
+    text: 'Seite aus Versehen geschlossen? Eingetippte Werte und ein laufendes Training sind beim Öffnen wieder da.',
   },
 ];
 

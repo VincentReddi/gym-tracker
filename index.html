@@ -68,6 +68,8 @@
 
   <!-- DASHBOARD -->
   <div id="tab-dashboard" class="section active">
+    <!-- Trainings: erstellen, starten oder weitermachen -->
+    <div id="plan-card" class="card plan-card"></div>
     <div id="coach-card" class="card coach-card"></div>
     <div class="card">
       <div class="card-header">
@@ -155,6 +157,15 @@
 
   <!-- LOGGEN -->
   <div id="tab-log" class="section">
+    <div class="seg log-mode" id="log-mode" role="group" aria-label="Was möchtest du loggen?">
+      <button type="button" data-mode="single">Einzelne Übung</button><button type="button" data-mode="training">Training</button>
+    </div>
+
+    <!-- Training auswählen bzw. durchgehen (src/views/training.js) -->
+    <div class="card plan-card" id="plan-picker" style="display:none;"></div>
+    <div id="session-view" style="display:none;"></div>
+
+    <div id="log-single">
     <div class="card">
       <div class="card-header"><span class="card-title">Workout erfassen</span></div>
       <div class="grid2" style="margin-bottom:16px;">
@@ -163,12 +174,7 @@
       </div>
       <div class="divider"></div>
       <div id="log-prefill-hint" style="font-size:12px;color:var(--accent);margin-bottom:10px;display:none;"></div>
-      <div style="display:grid;grid-template-columns:48px 1fr 1fr 36px;gap:8px;margin-bottom:6px;">
-        <div style="font-size:11px;color:var(--text3);text-align:center;text-transform:uppercase;letter-spacing:.5px;">Satz</div>
-        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;">Gewicht (kg)</div>
-        <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;">Wiederholungen</div>
-        <div></div>
-      </div>
+      <div class="set-head"><span>Satz</span><span>Gewicht (kg)</span><span>Wiederholungen</span><span></span></div>
       <div id="sets-container"></div>
       <div class="warm-hint">Tipp auf die Satznummer markiert einen Aufwärmsatz (W) – der wird gespeichert, zählt aber nicht mit.</div>
       <div style="display:flex;gap:8px;margin-top:16px;">
@@ -180,6 +186,7 @@
     <div class="card" id="today-summary" style="display:none;">
       <div class="card-header"><span class="card-title">Heutiges Volumen</span></div>
       <div class="grid3" id="today-metrics"></div>
+    </div>
     </div>
   </div>
 
@@ -443,6 +450,35 @@
       <button id="me-save" class="btn btn-primary" style="flex:2;">Speichern</button>
     </div>
   </div>
+</div>
+
+<!-- TRAINING ERSTELLEN / BEARBEITEN -->
+<div id="plan-editor" class="modal-overlay">
+  <div class="modal-card" id="pe-card">
+    <div class="pe-top">
+      <div class="modal-title" id="pe-title">Training erstellen</div>
+      <button type="button" class="link-btn" id="pe-delete">Löschen</button>
+    </div>
+    <label for="pe-name">Name</label>
+    <input id="pe-name" placeholder="z. B. Push Day" autocomplete="off" />
+    <div class="goal-examples pe-ideas" id="pe-ideas">
+      <button type="button" class="goal-ex">Push</button><button type="button" class="goal-ex">Pull</button><button type="button" class="goal-ex">Beine</button><button type="button" class="goal-ex">Oberkörper</button><button type="button" class="goal-ex">Ganzkörper</button>
+    </div>
+    <div class="pe-label">Dein Ablauf</div>
+    <div id="pe-list"></div>
+    <div class="pe-label">Übungen antippen</div>
+    <div id="pe-pool"></div>
+    <button type="button" class="link-btn pe-new" id="pe-new-exercise">Übung fehlt? Neue anlegen</button>
+    <div class="goal-actions">
+      <button type="button" id="pe-cancel" class="btn" style="flex:1;">Abbrechen</button>
+      <button type="button" id="pe-save" class="btn btn-primary" style="flex:2;">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- TRAINING ABSCHLIESSEN + ZUSAMMENFASSUNG -->
+<div id="session-screen" class="modal-overlay">
+  <div class="modal-card" id="session-dialog"></div>
 </div>
 
 <!-- DEMO-INTRO -->

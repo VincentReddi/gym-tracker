@@ -12,6 +12,7 @@ import {
   editExerciseMuscles,
   renderDetectPreview,
   onDetectClick,
+  initExercises,
 } from './views/exercises.js';
 import { initMuscleEditor } from './views/muscleeditor.js';
 import {
@@ -36,11 +37,15 @@ import { renderMuscleMap, onMuscleClick } from './views/musclemap.js';
 import { initSettings, renderSettings } from './views/settings.js';
 import { loadDemoData } from './demo.js';
 import { hasRecentDraft } from './draft.js';
+import { loadSession, hasRecentSession } from './session.js';
+import { initPlans, renderPlanCard, onExerciseCreated, forgetParkedEditor } from './views/plans.js';
+import { initTraining, enterTraining, beginTraining, refreshTraining } from './views/training.js';
 
 let currentTab = 'dashboard';
 
 function renderTab(name) {
   if (name === 'dashboard') {
+    renderPlanCard();
     renderDashboard();
     renderMuscleMap();
     renderCoachCard();
@@ -50,6 +55,7 @@ function renderTab(name) {
     setTodayDate();
     populateLogSelect();
     renderTodaySummary();
+    enterTraining();
   } else if (name === 'history') {
     populateFilterSelect();
     renderHistory();
@@ -63,6 +69,7 @@ function renderTab(name) {
 
 function switchTab(name) {
   currentTab = name;
+  forgetParkedEditor();
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
   document.querySelectorAll('.bn-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
   document.getElementById('btn-settings').classList.toggle('active', name === 'settings');
@@ -75,6 +82,7 @@ function switchTab(name) {
 // "Loggen"-Tab, um eine laufende Eingabe nicht zu überschreiben.
 function refreshAfterSync() {
   if (currentTab !== 'log') renderTab(currentTab);
+  else refreshTraining();
 }
 
 // Nach erfolgreichem Login: Dashboard (oder angefangene Eingabe) zeigen und im Hintergrund synchronisieren.
@@ -82,8 +90,9 @@ function refreshAfterSync() {
 // (keine zwei Dialoge übereinander) und nach dem ersten Sync, damit ein
 // zweites Gerät nicht nach einem Ziel fragt, das schon im Gist steht.
 function afterLogin() {
+  loadSession();
   // Mitten im Eintragen kurz weg gewesen: gleich dort weitermachen
-  switchTab(hasRecentDraft() ? 'log' : 'dashboard');
+  switchTab(hasRecentSession() || hasRecentDraft() ? 'log' : 'dashboard');
   const synced = syncNow().catch(() => {});
   const timeout = new Promise((res) => setTimeout(res, 4000)); // langsames Netz: nicht ewig warten
   const askGoal = () => Promise.race([synced, timeout]).then(maybeAskGoal);
@@ -97,6 +106,7 @@ function startDemo() {
   state.currentUser = 'demo';
   state.token = '';
   loadDemoData();
+  loadSession();
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('header-user').textContent = 'Demo';
   document.getElementById('demo-banner').style.display = 'flex';
@@ -124,6 +134,7 @@ function onResume() {
     // Nicht komplett neu rendern: das würde einen angefangenen Eintrag verwerfen.
     setTodayDate();
     renderTodaySummary();
+    refreshTraining();
   } else {
     renderTab(currentTab);
   }
@@ -175,6 +186,28 @@ function wireEvents() {
     if (edit) editExerciseMuscles(parseInt(edit.dataset.id));
   });
   initMuscleEditor();
+  initExercises(onExerciseCreated);
+
+  // --- Trainings (Vorlagen und Durchgehen) ---
+  initPlans({
+    onStart: (plan) => {
+      beginTraining(plan);
+      switchTab('log');
+      window.scrollTo(0, 0);
+    },
+    onResume: () => switchTab('log'),
+    onNeedExercise: () => {
+      switchTab('exercises');
+      document.getElementById('ex-name').focus();
+    },
+    onChange: () => renderTab(currentTab),
+  });
+  initTraining({
+    onDone: () => {
+      switchTab('dashboard');
+      window.scrollTo(0, 0);
+    },
+  });
 
   // --- Loggen ---
   document.getElementById('log-exercise').addEventListener('change', onLogExerciseChange);

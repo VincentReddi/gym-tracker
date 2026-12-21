@@ -1,8 +1,9 @@
 // Loggen: Workout mit mehreren Sätzen erfassen.
 
-import { state, activeExercises, activeWorkouts, statsWorkouts, isLegacy, exerciseById } from '../state.js';
+import { state, activeExercises, activeWorkouts, isLegacy, exerciseById, addWorkout } from '../state.js';
 import { save } from '../sync.js';
 import { readDraft, writeDraft, clearDraft } from '../draft.js';
+import { emptySet, isFilled, setRowsHtml, parseSets, lastWorkoutOf, toInput } from './sets.js';
 import { localDS, deDate, toast, escapeHtml, workSets, workVolume } from '../utils.js';
 
 // Kalendertag, an dem das Datumsfeld zuletzt auf "heute" gesetzt wurde.
@@ -64,7 +65,7 @@ export function populateLogSelect() {
 
 function resetSets() {
   touched = false;
-  state.sets = [{ kg: '', reps: '' }];
+  state.sets = [emptySet()];
   renderSets();
   hidePrefillHint();
 }
@@ -88,7 +89,7 @@ function restoreDraft() {
   }
   touched = true;
   staleDraft = draft.startedOn !== localDS(new Date());
-  state.sets = draft.sets.length ? draft.sets : [{ kg: '', reps: '' }];
+  state.sets = draft.sets.length ? draft.sets : [emptySet()];
   renderSets();
   showDraftHint(draft);
   return true;
@@ -140,7 +141,7 @@ export function onLogDateChange() {
 export function onLogExerciseChange() {
   const exId = parseInt(exEl().value) || null;
   // Erst Werte getippt, dann die Übung gewählt: Werte behalten.
-  const keep = !formExId && touched && state.sets.some((s) => s.kg !== '' || s.reps !== '');
+  const keep = !formExId && touched && isFilled(state.sets);
   if (!keep) {
     leaveStaleDraft();
     resetSets();
@@ -152,15 +153,9 @@ export function onLogExerciseChange() {
 }
 
 function prefillFor(exId) {
-  // Vorbelegung nur aus Trainings seit dem Statistik-Neustart – Gewichte von
-  // den alten Geräten wären hier irreführend.
-  const byNewest = (a, b) => b.date.localeCompare(a.date) || b.id - a.id;
-  const last = statsWorkouts()
-    .filter((w) => w.exId === exId)
-    .sort(byNewest)[0];
+  const last = lastWorkoutOf(exId);
   if (last) {
-    // Aufwärmsätze vom letzten Mal bleiben als solche markiert
-    state.sets = last.sets.map((s) => ({ kg: String(s.kg), reps: String(s.reps), warmup: !!s.warmup }));
+    state.sets = toInput(last.sets);
     renderSets();
     showPrefillHint(`↩ Werte vom ${deDate(last.date)} übernommen – anpassen & speichern.`);
     return;
@@ -182,7 +177,7 @@ function hidePrefillHint() {
 }
 
 export function addSet() {
-  state.sets.push({ kg: '', reps: '' });
+  state.sets.push(emptySet());
   touched = true;
   renderSets();
   rememberDraft();
@@ -205,20 +200,7 @@ export function removeSet(i) {
 }
 
 export function renderSets() {
-  let n = 0; // Arbeitssätze zählen weiter, Aufwärmsätze heißen "W"
-  document.getElementById('sets-container').innerHTML = state.sets
-    .map(
-      (s, i) =>
-        `<div class="set-grid${s.warmup ? ' is-warm' : ''}">
-      <button type="button" class="set-num${s.warmup ? ' warm' : ''}" data-action="toggle-warmup" data-index="${i}"
-        title="${s.warmup ? 'Aufwärmsatz – zählt nicht mit. Tippen für Arbeitssatz' : 'Tippen, um als Aufwärmsatz zu markieren'}"
-        aria-label="${s.warmup ? 'Aufwärmsatz' : 'Satz ' + (n + 1)}">${s.warmup ? 'W' : ++n}</button>
-      <input type="number" inputmode="decimal" min="0" step="0.5" value="${s.kg}" placeholder="kg" data-set-index="${i}" data-set-field="kg" />
-      <input type="number" inputmode="numeric" min="0" value="${s.reps}" placeholder="Reps" data-set-index="${i}" data-set-field="reps" />
-      <button class="btn-ghost" data-action="del-set" data-index="${i}">×</button>
-    </div>`
-    )
-    .join('');
+  document.getElementById('sets-container').innerHTML = setRowsHtml(state.sets);
 }
 
 export function saveWorkout() {
@@ -232,30 +214,12 @@ export function saveWorkout() {
     toast('Das Datum liegt in der Zukunft.');
     return;
   }
-  const validSets = state.sets.filter(
-    (s) => s.kg !== '' && s.reps !== '' && parseFloat(s.kg) >= 0 && parseInt(s.reps) > 0
-  );
-  if (!validSets.length) {
-    toast('Mindestens einen gültigen Satz eingeben!');
+  const { sets, error } = parseSets(state.sets);
+  if (error) {
+    toast(error);
     return;
   }
-  if (validSets.every((s) => s.warmup)) {
-    toast('Mindestens ein Arbeitssatz – nur Aufwärmen zählt nicht als Training.');
-    return;
-  }
-  const now = Date.now();
-  state.workouts.push({
-    id: now,
-    date,
-    exId,
-    sets: validSets.map((s) => {
-      const set = { kg: parseFloat(s.kg), reps: parseInt(s.reps) };
-      if (s.warmup) set.warmup = true;
-      return set;
-    }),
-    updatedAt: now,
-    deleted: false,
-  });
+  addWorkout({ date, exId, sets });
   save();
   clearDraft();
   const wasStale = staleDraft;

@@ -14,6 +14,11 @@ const DEMO_EXERCISES = [
   { id: 6, name: 'Bizeps-Curls', muscle: 'Bizeps' },
 ];
 
+const DEMO_PLANS = [
+  { id: 1, name: 'Oberkörper', exIds: [1, 3, 4, 6] },
+  { id: 2, name: 'Beine & Rücken', exIds: [2, 5, 3] },
+];
+
 // Gewichts-Progression – immer in 2,5-kg-Schritten (runde Werte).
 // Bankdrücken landet über die Wochen sauber bei 75 kg.
 const PLAN = {
@@ -103,6 +108,7 @@ export function loadDemoData() {
 
   state.exercises = DEMO_EXERCISES.map((e) => ({ ...e, updatedAt: e.id, deleted: false }));
   state.workouts = workouts;
+  state.plans = DEMO_PLANS.map((p) => ({ ...p, updatedAt: p.id, deleted: false }));
   state.settings = { ...emptySettings(), goal: 'Ganzkörper gleichmäßig trainieren, etwas mehr Fokus auf die Beine.' };
 
   // Passende, konsistente KI-Analyse für den Coach (ohne echten API-Aufruf).

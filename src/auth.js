@@ -151,6 +151,7 @@ export async function doLogout() {
   localStorage.removeItem(KEYS.currentUser);
   state.exercises = [];
   state.workouts = [];
+  state.plans = [];
   state.settings = emptySettings();
   showLogin();
 }

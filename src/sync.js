@@ -148,11 +148,12 @@ async function pullState() {
     }
     if (!content) return { changed: false, error: false };
     const data = JSON.parse(content);
-    const before = JSON.stringify([state.exercises, state.workouts, state.settings]);
-    mergeInto(data.exercises || [], data.workouts || [], data.settings);
+    const snapshot = () => JSON.stringify([state.exercises, state.workouts, state.plans, state.settings]);
+    const before = snapshot();
+    mergeInto(data.exercises || [], data.workouts || [], data.settings, data.plans);
     persistLocal();
     setSyncStatus('Geladen ' + timeStr(), 'var(--success)');
-    return { changed: JSON.stringify([state.exercises, state.workouts, state.settings]) !== before, error: false };
+    return { changed: snapshot() !== before, error: false };
   } catch (e) {
     setSyncStatus('Fehler beim Laden', 'var(--danger)');
     return fail();
@@ -165,7 +166,12 @@ export async function push() {
   setSyncStatus('Speichern...', 'var(--text2)');
   // Kompakt (ohne Einrückung): halb so groß, die Datei bleibt lange unter der
   // 1-MB-Grenze, ab der die Gist-API nur noch gekürzt liefert.
-  const data = JSON.stringify({ exercises: state.exercises, workouts: state.workouts, settings: state.settings });
+  const data = JSON.stringify({
+    exercises: state.exercises,
+    workouts: state.workouts,
+    plans: state.plans,
+    settings: state.settings,
+  });
   try {
     let res;
     if (state.gistId) {

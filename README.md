@@ -40,7 +40,8 @@ Läuft komplett im Browser, ohne Build-Schritt, offline-fähig, und synchronisie
 - **🫀 Muskel-Karte** – Körper von vorne und hinten, eingefärbt nach Sätzen pro Muskel und Woche (7 Tage / 30 Tage / 3 Monate). Die Farben folgen der Studienlage: **grün = 10–20 Sätze, der übliche Zielbereich** für Muskelaufbau. Typische Hilfsmuskeln (Unterarme, oberer Trapez, vordere Schulter) erscheinen unter 10 Sätzen ruhig in Oliv statt in Warnfarben – für kleine Muskeln gibt es keinen eigenen belegten Richtwert (Quellen in `src/muscles.js`). Dazu, welche Muskeln länger nicht dran waren. Welche Muskeln eine Übung trifft, erkennt die App am Namen – auch bei selbst angelegten Übungen
 - **🎯 Trainingsziel** – 1–2 Sätze, worauf du hinarbeitest („Fokus auf Beine", „Ganzkörper gleichmäßig" …). Der KI-Coach richtet seine Analyse danach aus
 - **🤖 KI-Coach** – sonntags (ab 2 Trainings/Woche) eine kompakte, persönliche Analyse deiner Trainingswoche – einmal pro Woche, bezogen auf dein Ziel und die Sätze pro Muskel
-- **Loggen** – Workout mit beliebig vielen Sätzen erfassen; die Werte der letzten Einheit werden **automatisch vorausgefüllt**. **Aufwärmsätze** per Tipp auf die Satznummer markieren (W) – sie werden gespeichert, zählen aber nicht für Volumen, Bestleistungen, Muskel-Karte und Coach
+- **🏋️ Trainings** – Übungen in fester Reihenfolge zu einem Training mit Namen zusammenstellen (sortieren per Ziehen) und auf der Startseite starten. Beim Loggen stehen dann alle Übungen untereinander, vorausgefüllt mit den Werten vom letzten Mal; Gespeichertes verschwindet aus der Liste. Extra-Übungen, Auslassen und früher Abschließen gehen jederzeit, am Ende gibt es Dauer, Volumen und neue Bestleistungen
+- **Loggen** – einzelne Übung mit beliebig vielen Sätzen erfassen; die Werte der letzten Einheit werden **automatisch vorausgefüllt**. **Aufwärmsätze** per Tipp auf die Satznummer markieren (W) – sie werden gespeichert, zählen aber nicht für Volumen, Bestleistungen, Muskel-Karte und Coach. Nicht gespeicherte Eingaben und ein laufendes Training bleiben erhalten, wenn die Seite geschlossen wird
 - **Übungen** – beim Anlegen erkennt die App die Muskeln (Haupt- und mittrainierte Muskeln, dieselben wie in der Muskel-Karte) **am Namen**; bei unbekannten Namen hilft die **KI** (höchstens 20× pro Monat und Profil). Per Tipp auf eine Übung lassen sich die Muskeln am Körper oder per Liste anpassen. Löschen entfernt **kaskadierend** auch die zugehörigen Einträge (mit Bestätigung)
 - **Verlauf & Fortschritt** – komplette Historie, filterbar; Charts für Max-Gewicht und Volumen inkl. Trend
 - **⚙️ Einstellungen** – Übungen einzeln **neu starten** (z. B. nach neuen Geräten im Gym: Gewichte und Bestleistungen beginnen neu, Verlauf und Heatmap bleiben – nichts wird gelöscht), Trainingsziel, Körper der Muskel-Karte, Token & Sync
@@ -72,11 +73,13 @@ gym-tracker/
 │   ├── auth.js                # Profilwahl + Token-Verwaltung (kein Passwort, siehe SECURITY.md)
 │   ├── coach.js               # KI-Wochenanalyse (Frontend)
 │   ├── muscles.js             # Übung -> Muskeln (Regeln nach Namen), Sätze pro Muskel, Richtwerte
+│   ├── session.js             # Laufendes Training (offene Übungen, nur auf diesem Gerät)
+│   ├── draft.js               # Entwurf der Einzel-Eingabe (nur auf diesem Gerät)
 │   ├── goal.js                # Trainingsziel (Abfrage nach Update, im Coach-Tab änderbar)
 │   ├── classify.js            # Muskelerkennung per KI für unbekannte Übungen (20/Monat)
 │   ├── bodypaths.js           # Körper-Umrisse (aus MuscleMap, MIT)
 │   ├── whatsnew.js · utils.js
-│   └── views/                 # dashboard · musclemap · muscleeditor · exercises · log · history · progress · settings
+│   └── views/                 # dashboard · plans · training · sets · musclemap · muscleeditor · exercises · log · history · progress · settings
 ├── worker/                    # KI-Proxy (Deno Deploy) + Setup-Anleitung
 └── .github/workflows/static.yml   # Auto-Deploy nach GitHub Pages
 ```

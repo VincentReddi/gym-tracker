@@ -95,7 +95,9 @@ select option { background: var(--surface2); }
 .muscle-label { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
 .exercise-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px 5px 12px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--border); font-size: 13px; color: var(--text); margin: 3px; }
 
-.set-grid { display: grid; grid-template-columns: 48px 1fr 1fr 36px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.set-grid, .set-head { display: grid; grid-template-columns: 48px 1fr 1fr 36px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.set-head { margin-bottom: 6px; font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; }
+.set-head span:first-child { text-align: center; }
 .set-num { font-size: 12px; font-weight: 600; color: var(--text3); text-align: center; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 0; width: 100%; cursor: pointer; font-family: 'DM Sans', sans-serif; }
 .set-num:hover { border-color: var(--border2); color: var(--text2); }
 /* Aufwärmsatz: gedimmt, "W" in Bernstein – zählt nicht mit */
@@ -248,7 +250,7 @@ textarea:focus { border-color: var(--accent); }
   .grid2 { grid-template-columns: 1fr 1fr; }
   .grid3 { grid-template-columns: 1fr; }
   .card { padding: 1rem; }
-  .set-grid { grid-template-columns: 36px 1fr 1fr 30px; gap: 6px; }
+  .set-grid, .set-head { grid-template-columns: 36px 1fr 1fr 30px; gap: 6px; }
   .last-session-card { flex-direction: column; gap: 8px; }
   .ls-right { text-align: left; display: flex; gap: 12px; align-items: center; }
   .heatmap-cell { width: 11px; height: 11px; }
@@ -468,10 +470,113 @@ body {
   #tab-dashboard.active > .card {
     margin-bottom: 0;
   }
-  /* Coach-Karte, Heatmap und Monatskennzahlen über die volle Breite */
-  #tab-dashboard.active > .card:nth-child(-n + 3) {
+  /* Trainings, Coach-Karte, Heatmap und Monatskennzahlen über die volle Breite */
+  #tab-dashboard.active > .card:nth-child(-n + 4) {
     grid-column: 1 / -1;
   }
 }
 
 
+
+/* ===== Trainings: Startseite, Editor, Durchgehen ===== */
+
+.plan-card { border-color: rgba(200, 255, 0, 0.35); }
+.pl-head { margin-bottom: 4px; }
+.pl-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.pl-row:last-child { border-bottom: none; padding-bottom: 0; }
+.pl-info { min-width: 0; }
+.pl-name { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.pl-edit { background: none; border: none; color: var(--text2); cursor: pointer; padding: 6px 8px; margin: -6px 0 -6px 2px; vertical-align: middle; line-height: 0; }
+.pl-edit:hover { color: var(--accent); }
+.pl-edit svg { width: 16px; height: 16px; }
+.pl-sub { font-size: 12.5px; color: var(--text2); line-height: 1.5; margin-top: 3px; }
+.pl-dim { margin-top: 0; opacity: 0.75; }
+.pl-start, .pl-big { display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex-shrink: 0; }
+.pl-start svg, .pl-big svg { width: 15px; height: 15px; }
+.pl-start { border-radius: 999px; padding-left: 14px; }
+.pl-start:disabled, #pe-save:disabled { opacity: 0.4; cursor: default; }
+.pl-big { width: 100%; padding: 13px 18px; font-size: 15px; margin-top: 16px; }
+.pl-hero-title { font-family: 'Syne', sans-serif; font-size: 21px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.pl-hero-text { font-size: 14px; color: var(--text2); line-height: 1.55; margin-top: 6px; }
+
+/* Editor */
+.pe-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.pe-top .link-btn:hover { color: var(--danger); }
+.pe-ideas { margin-top: 8px; }
+.pe-label { font-size: 12px; font-weight: 500; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin: 20px 0 8px; }
+.pe-row { display: flex; align-items: center; gap: 8px; height: 46px; margin-bottom: 6px; padding: 0 10px 0 0; background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.pe-row.is-drag { position: relative; z-index: 2; border-color: var(--accent); box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5); }
+.pe-grip { align-self: stretch; padding: 0 6px 0 12px; background: none; border: none; color: var(--text2); cursor: grab; touch-action: none; line-height: 0; }
+.is-drag .pe-grip { cursor: grabbing; color: var(--accent); }
+.pe-grip svg { width: 18px; height: 18px; }
+.pe-no { width: 18px; font-size: 13px; font-weight: 700; color: var(--accent); text-align: center; font-variant-numeric: tabular-nums; }
+.is-drag .pe-no { visibility: hidden; }
+.pe-name { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pe-row .btn-ghost { align-self: stretch; padding: 0 6px; }
+.pe-empty { font-size: 13px; color: var(--text2); line-height: 1.5; padding: 12px 14px; border: 1px dashed var(--border2); border-radius: var(--radius-sm); }
+.pe-empty .link-btn { display: block; margin-top: 8px; color: var(--accent); font-size: 13px; text-align: left; }
+.pe-badge { margin-right: 6px; }
+.pe-new { margin-top: 16px; }
+#pe-save { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+#pe-pool .restart-group:first-child { margin-top: 0; }
+#pe-pool .restart-group { margin-bottom: 6px; }
+
+/* Umschalter im Loggen-Tab */
+.log-mode { display: flex; margin-bottom: 1rem; background: var(--surface); }
+.log-mode button { flex: 1; padding: 11px 12px; font-size: 13.5px; font-weight: 500; }
+.log-mode.is-live [data-mode='training']::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
+.log-mode.is-live .active[data-mode='training']::before { background: #0d0d0d; }
+
+/* Laufendes Training */
+.card.is-live { background: linear-gradient(155deg, rgba(200, 255, 0, 0.14), var(--surface) 65%); border-color: rgba(200, 255, 0, 0.35); }
+.se-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; }
+.se-live { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; color: var(--accent); }
+.se-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: se-pulse 1.8s ease-in-out infinite; }
+@keyframes se-pulse { 50% { opacity: 0.25; } }
+.se-name { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; line-height: 1.2; margin-top: 3px; overflow-wrap: anywhere; }
+.se-clock { font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.se-bar { display: flex; gap: 4px; margin-top: 16px; }
+.se-bar i { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); }
+.se-bar .on { background: var(--accent); }
+.se-count { font-size: 12.5px; color: var(--text2); margin-top: 8px; }
+.se-done { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.se-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 5px 8px; border: none; border-radius: 999px; background: rgba(200, 255, 0, 0.12); color: var(--accent); font-family: 'DM Sans', sans-serif; font-size: 12.5px; cursor: pointer; }
+.se-chip svg { width: 13px; height: 13px; }
+
+.se-ex { padding: 0; margin-bottom: 8px; scroll-margin-top: 76px; overflow: hidden; }
+.se-ex.is-open { border-color: rgba(200, 255, 0, 0.35); }
+.se-ex.is-leaving { height: 0 !important; margin-bottom: 0; opacity: 0; transform: translateX(40px); border-width: 0; transition: height 0.3s ease, margin 0.3s ease, opacity 0.2s ease, transform 0.25s ease; }
+.se-ex-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; background: none; border: none; color: var(--text); font-family: 'DM Sans', sans-serif; text-align: left; cursor: pointer; }
+.is-open .se-ex-head { cursor: default; }
+.se-no { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: var(--surface2); color: var(--text2); }
+.is-open .se-no { background: var(--accent); color: #0d0d0d; }
+.se-ex-info { flex: 1; min-width: 0; }
+.se-ex-name { display: block; font-size: 15.5px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+.se-ex-sub { display: block; font-size: 12.5px; color: var(--text2); line-height: 1.45; margin-top: 1px; }
+.se-chev { flex-shrink: 0; width: 8px; height: 8px; border-right: 2px solid var(--text2); border-bottom: 2px solid var(--text2); transform: rotate(45deg) translate(-2px, -2px); }
+.is-open .se-chev { display: none; }
+.se-body { padding: 0 16px 14px; }
+.se-actions { display: flex; gap: 8px; margin-top: 12px; }
+.se-actions .btn { flex: 1; }
+.se-actions .btn-primary { flex: 2; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.se-actions svg { width: 16px; height: 16px; }
+.se-skip { display: block; margin: 12px auto 0; padding: 4px 8px; }
+.se-all { text-align: center; padding: 1.75rem 1.5rem; }
+.se-all-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
+.se-end { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.se-end select { border-style: dashed; background: transparent; cursor: pointer; }
+.se-end .btn { padding: 13px 18px; font-size: 15px; }
+.se-date { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 0; text-transform: none; letter-spacing: 0; }
+.se-date input { width: auto; padding: 7px 10px; }
+
+/* Abschluss */
+.se-dialog-actions { flex-direction: column; }
+.se-trophy { font-size: 40px; line-height: 1; text-align: center; margin-bottom: 10px; }
+.se-sum-title { text-align: center; margin-bottom: 16px; overflow-wrap: anywhere; }
+.se-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.se-record { display: flex; gap: 12px; align-items: center; margin-top: 8px; padding: 12px 14px; font-size: 13.5px; line-height: 1.5; background: rgba(200, 255, 0, 0.08); border: 1px solid rgba(200, 255, 0, 0.3); border-radius: var(--radius-sm); }
+.se-record > span:first-child { font-size: 20px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .se-live i { animation: none; }
+}

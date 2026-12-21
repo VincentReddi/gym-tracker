@@ -5,7 +5,10 @@
 //            `muscles` = { primary, secondary, source: 'user'|'ai' } – nur wenn
 //            selbst festgelegt oder von der KI zugeordnet; sonst erkennt die App
 //            die Muskeln am Namen (src/muscles.js).
-//   Workout: { id, date, exId, sets:[{kg,reps}], updatedAt, deleted }
+//   Workout: { id, date, exId, sets:[{kg,reps}], planId?, updatedAt, deleted }
+//            `planId` = Training, in dessen Ablauf der Eintrag entstand.
+//   Training: { id, name, exIds:[Übungs-IDs in Reihenfolge], updatedAt, deleted }
+//            Die Vorlage; das gerade laufende Training liegt in session.js.
 //   Einstellungen: { resets, goal, goalUpdatedAt, coach, coachUpdatedAt, aiUsage }
 //
 // Jedes Einstellungsfeld hat einen eigenen Zeitstempel und wird einzeln
@@ -37,6 +40,7 @@ export const KEYS = {
   token: 'gym_token',
   exercises: 'gym_exercises',
   workouts: 'gym_workouts',
+  plans: 'gym_plans',
   settings: 'gym_settings',
   cacheUser: 'gym_cache_user', // Besitzer des lokalen Caches (verhindert Nutzer-Vermischung)
   gist: (u) => 'gym_gist_' + u,
@@ -46,6 +50,7 @@ export const KEYS = {
 export const state = {
   exercises: [],
   workouts: [],
+  plans: [], // zusammengestellte Trainings
   settings: emptySettings(),
   sets: [], // Entwurf im "Loggen"-Tab
   currentUser: null,
@@ -59,6 +64,7 @@ export const state = {
 };
 
 export const GOAL_MAX = 280; // Zeichen – 1–2 Sätze
+export const PLAN_NAME_MAX = 40;
 
 export function emptySettings() {
   return { resets: {}, goal: '', goalUpdatedAt: 0, coach: null, coachUpdatedAt: 0, aiUsage: { month: '', count: 0 } };
@@ -80,7 +86,7 @@ function normEx(e) {
   return ex;
 }
 function normWo(w) {
-  return {
+  const wo = {
     id: w.id,
     date: w.date,
     exId: w.exId,
@@ -88,7 +94,21 @@ function normWo(w) {
     updatedAt: w.updatedAt ?? w.id ?? Date.now(),
     deleted: w.deleted ?? false,
   };
+  if (Number(w.planId) > 0) wo.planId = Number(w.planId);
+  return wo;
 }
+function normPlan(p) {
+  const ids = (Array.isArray(p.exIds) ? p.exIds : []).map(Number).filter((id) => id > 0);
+  return {
+    id: Number(p.id),
+    name: String(p.name || 'Training').slice(0, PLAN_NAME_MAX),
+    exIds: [...new Set(ids)],
+    updatedAt: Number(p.updatedAt) || Number(p.id),
+    deleted: !!p.deleted,
+  };
+}
+const normPlans = (list) =>
+  (Array.isArray(list) ? list : []).filter((p) => p && Number(p.id) > 0).map(normPlan);
 
 const isDay = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
@@ -138,6 +158,36 @@ export const isLegacy = (w) => {
 /** Nur Trainings seit dem Neustart – für alles, was Gewichte auswertet. */
 export const statsWorkouts = () => activeWorkouts().filter((w) => !isLegacy(w));
 
+/** Zusammengestellte Trainings (ohne gelöschte). */
+export const activePlans = () => state.plans.filter((p) => !p.deleted);
+/** Übungen eines Trainings in Reihenfolge – inzwischen gelöschte fallen weg. */
+export const planExercises = (plan) => plan.exIds.map(exerciseById).filter((e) => e && !e.deleted);
+
+/** Training anlegen (ohne `id`) oder ändern. */
+export function savePlan({ id, name, exIds }) {
+  const now = Date.now();
+  const plan = normPlan({ id: id || now, name, exIds, updatedAt: now });
+  const i = state.plans.findIndex((p) => p.id === plan.id);
+  if (i < 0) state.plans.push(plan);
+  else state.plans[i] = plan;
+  return plan;
+}
+
+/** Training löschen (Tombstone). Die eingetragenen Workouts bleiben. */
+export function deletePlan(id) {
+  const plan = state.plans.find((p) => p.id === id);
+  if (plan) Object.assign(plan, { deleted: true, updatedAt: Date.now() });
+}
+
+/** Workout eintragen. Die ID ist ein Zeitstempel und auch dann eindeutig, wenn mehrere auf einmal kommen. */
+export function addWorkout({ date, exId, sets, planId }) {
+  const now = Date.now();
+  const id = state.workouts.reduce((max, w) => Math.max(max, w.id + 1), now);
+  const w = normWo({ id, date, exId, sets, planId, updatedAt: now });
+  state.workouts.push(w);
+  return w;
+}
+
 /** Wie viele KI-Erkennungen wurden im Monat `month` ('YYYY-MM') schon genutzt? */
 export function aiUsedIn(month) {
   const u = state.settings.aiUsage;
@@ -182,6 +232,7 @@ export function persistLocal() {
   if (state.demo) return; // im Demo-Modus nichts speichern
   localStorage.setItem(KEYS.exercises, JSON.stringify(state.exercises));
   localStorage.setItem(KEYS.workouts, JSON.stringify(state.workouts));
+  localStorage.setItem(KEYS.plans, JSON.stringify(state.plans));
   localStorage.setItem(KEYS.settings, JSON.stringify(state.settings));
   localStorage.setItem(KEYS.cacheUser, state.currentUser || '');
 }
@@ -196,10 +247,12 @@ export function loadLocalForUser(user) {
   if (owner && owner === user) {
     state.exercises = JSON.parse(localStorage.getItem(KEYS.exercises) || '[]').map(normEx);
     state.workouts = JSON.parse(localStorage.getItem(KEYS.workouts) || '[]').map(normWo);
+    state.plans = normPlans(JSON.parse(localStorage.getItem(KEYS.plans) || '[]'));
     state.settings = normSettings(JSON.parse(localStorage.getItem(KEYS.settings) || 'null'));
   } else {
     state.exercises = [];
     state.workouts = [];
+    state.plans = [];
     state.settings = emptySettings();
   }
 }
@@ -234,9 +287,11 @@ function mergeExercises(localArr, remoteArr) {
 }
 
 /** Führt entfernte Daten in den lokalen Zustand: pro Datensatz gewinnt das jüngste `updatedAt`. */
-export function mergeInto(remoteExercises, remoteWorkouts, remoteSettings) {
+export function mergeInto(remoteExercises, remoteWorkouts, remoteSettings, remotePlans) {
   state.exercises = mergeExercises(state.exercises.map(normEx), (remoteExercises || []).map(normEx));
   state.workouts = mergeById(state.workouts.map(normWo), (remoteWorkouts || []).map(normWo));
+  // Fehlen die Trainings im Gist (ältere App-Version), bleiben die lokalen bestehen.
+  state.plans = mergeById(normPlans(state.plans), normPlans(remotePlans));
   // Einstellungen: pro Feld gewinnt der jüngere Zeitstempel. Fehlen sie im
   // Gist (z.B. weil ein Gerät mit älterer App-Version gespeichert hat), bleibt
   // der lokale Stand erhalten und wird beim nächsten Push wieder mitgeschrieben.
