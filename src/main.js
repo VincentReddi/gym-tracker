@@ -23,6 +23,9 @@ import {
   toggleWarmup,
   saveWorkout,
   renderTodaySummary,
+  onSetInput,
+  onLogDateChange,
+  discardDraft,
 } from './views/log.js';
 import { populateFilterSelect, renderHistory, deleteWorkout } from './views/history.js';
 import { populateChartSelect, setChartMode, renderChart } from './views/progress.js';
@@ -32,6 +35,7 @@ import { renderCoach, renderCoachCard, generateAnalysis } from './coach.js';
 import { renderMuscleMap, onMuscleClick } from './views/musclemap.js';
 import { initSettings, renderSettings } from './views/settings.js';
 import { loadDemoData } from './demo.js';
+import { hasRecentDraft } from './draft.js';
 
 let currentTab = 'dashboard';
 
@@ -73,12 +77,13 @@ function refreshAfterSync() {
   if (currentTab !== 'log') renderTab(currentTab);
 }
 
-// Nach erfolgreichem Login: Dashboard zeigen und im Hintergrund synchronisieren.
+// Nach erfolgreichem Login: Dashboard (oder angefangene Eingabe) zeigen und im Hintergrund synchronisieren.
 // Danach ggf. nach dem Trainingsziel fragen – aber erst nach "Was ist neu"
 // (keine zwei Dialoge übereinander) und nach dem ersten Sync, damit ein
 // zweites Gerät nicht nach einem Ziel fragt, das schon im Gist steht.
 function afterLogin() {
-  switchTab('dashboard');
+  // Mitten im Eintragen kurz weg gewesen: gleich dort weitermachen
+  switchTab(hasRecentDraft() ? 'log' : 'dashboard');
   const synced = syncNow().catch(() => {});
   const timeout = new Promise((res) => setTimeout(res, 4000)); // langsames Netz: nicht ewig warten
   const askGoal = () => Promise.race([synced, timeout]).then(maybeAskGoal);
@@ -175,14 +180,16 @@ function wireEvents() {
   document.getElementById('log-exercise').addEventListener('change', onLogExerciseChange);
   document.getElementById('btn-add-set').addEventListener('click', addSet);
   document.getElementById('btn-save-workout').addEventListener('click', saveWorkout);
-  document.getElementById('log-date').addEventListener('change', renderTodaySummary);
+  document.getElementById('log-date').addEventListener('change', onLogDateChange);
+  document.getElementById('log-prefill-hint').addEventListener('click', (e) => {
+    if (e.target.closest('[data-action="discard-draft"]')) discardDraft();
+  });
   document.getElementById('btn-show-history').addEventListener('click', () => switchTab('history'));
   const setsC = document.getElementById('sets-container');
   setsC.addEventListener('input', (e) => {
     const t = e.target;
     if (t.dataset.setField !== undefined && t.dataset.setIndex !== undefined) {
-      const idx = parseInt(t.dataset.setIndex);
-      if (state.sets[idx]) state.sets[idx][t.dataset.setField] = t.value;
+      onSetInput(parseInt(t.dataset.setIndex), t.dataset.setField, t.value);
     }
   });
   setsC.addEventListener('click', (e) => {
