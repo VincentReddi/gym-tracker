@@ -58,8 +58,34 @@ function setRowsHtml(sets) {
     .join('');
 }
 
-/** Eingaben prüfen: { sets } zum Speichern oder { error } mit dem Grund. */
-export function parseSets(raw) {
+/** Nach "+ Satz": die neue Zeile in Sicht bringen, sonst wächst die Liste unbemerkt aus dem Bild. */
+export function showLastSet(el) {
+  const row = el.querySelector('.set-grid:last-child');
+  if (row) row.scrollIntoView({ block: 'nearest' });
+}
+
+/** Erste Zeile, in der nur Gewicht oder nur Wiederholungen stehen – als Hinweis, sonst null. */
+function incompleteSet(raw) {
+  let n = 0;
+  for (const s of raw) {
+    if (!s.warmup) n++;
+    const noKg = s.kg === '';
+    const noReps = !(parseInt(s.reps) > 0);
+    if (noKg === noReps) continue; // vollständig oder ganz leer
+    const name = s.warmup ? 'Aufwärmsatz' : `Satz ${n}`;
+    return noKg ? `${name}: Gewicht fehlt (ohne Gewicht: 0 eintragen)` : `${name}: Wiederholungen fehlen`;
+  }
+  return null;
+}
+
+/**
+ * Eingaben prüfen: { sets } zum Speichern oder { error } mit dem Grund.
+ * Ganz leere Zeilen fallen weg. Halb ausgefüllte werden gemeldet, statt still
+ * zu verschwinden – außer mit `skipIncomplete` (Training früher abschließen).
+ */
+export function parseSets(raw, skipIncomplete = false) {
+  const incomplete = !skipIncomplete && incompleteSet(raw);
+  if (incomplete) return { error: incomplete };
   const valid = raw.filter((s) => s.kg !== '' && s.reps !== '' && parseFloat(s.kg) >= 0 && parseInt(s.reps) > 0);
   if (!valid.length) return { error: 'Mindestens einen gültigen Satz eingeben!' };
   if (valid.every((s) => s.warmup)) {

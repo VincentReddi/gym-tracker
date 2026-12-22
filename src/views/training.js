@@ -18,7 +18,7 @@ import {
   finishSession,
 } from '../session.js';
 import { plansHtml } from './plans.js';
-import { emptySet, renderSetForm, switchWarmup, lastWorkoutOf, setsText } from './sets.js';
+import { emptySet, renderSetForm, showLastSet, switchWarmup, lastWorkoutOf, setsText } from './sets.js';
 import { localDS, deDate, escapeHtml, exerciseOptions, toast } from '../utils.js';
 
 const $ = (id) => document.getElementById(id);
@@ -84,7 +84,7 @@ function exerciseCard(it, i, no) {
       open
         ? `<div class="se-body">
       <div class="se-sets"></div>
-      <div class="se-actions">
+      <div class="set-actions">
         <button type="button" class="btn" data-se="add-set">+ Satz</button>
         <button type="button" class="btn btn-primary" data-se="save">${CHECK}Speichern</button>
       </div>
@@ -193,7 +193,8 @@ function onSessionClick(e) {
       if (i === current) return; // eine Übung ist immer offen
       return show(i);
     case 'add-set':
-      return editSets((sets) => sets.push(emptySet()));
+      editSets((sets) => sets.push(emptySet()));
+      return showLastSet(card);
     case 'del-set':
       return editSets((sets) => sets.splice(n, 1));
     case 'switch-warmup':
@@ -307,7 +308,7 @@ function onDialogClick(e) {
   if (act === 'back') $('session-screen').style.display = 'none';
   else if (act === 'close') close();
   else {
-    if (act === 'save') unsavedItems().forEach(({ i }) => completeItem(i));
+    if (act === 'save') unsavedItems().forEach(({ i }) => completeItem(i, true));
     finish();
   }
 }

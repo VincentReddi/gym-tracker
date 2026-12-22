@@ -3,7 +3,7 @@
 import { state, activeExercises, activeWorkouts, isLegacy, exerciseById, addWorkout } from '../state.js';
 import { save } from '../sync.js';
 import { readDraft, writeDraft, clearDraft } from '../draft.js';
-import { emptySet, isFilled, renderSetForm, switchWarmup, parseSets, lastWorkoutOf, toInput } from './sets.js';
+import { emptySet, isFilled, renderSetForm, showLastSet, switchWarmup, parseSets, lastWorkoutOf, toInput } from './sets.js';
 import { localDS, deDate, toast, exerciseOptions, workSets, workVolume } from '../utils.js';
 
 // Kalendertag, an dem das Datumsfeld zuletzt auf "heute" gesetzt wurde.
@@ -180,6 +180,7 @@ export function addSet() {
   state.sets.push(emptySet());
   touched = true;
   renderSets();
+  showLastSet(document.getElementById('sets-container'));
   rememberDraft();
 }
 

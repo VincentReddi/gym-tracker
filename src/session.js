@@ -146,10 +146,10 @@ export function changeSets(i, change) {
 }
 
 /** Übung speichern. Gibt eine Fehlermeldung zurück oder null, wenn es geklappt hat. */
-export function completeItem(i) {
+export function completeItem(i, skipIncomplete = false) {
   const it = session.items[i];
   if (workoutOf(it)) return null; // Doppeltipp
-  const { sets, error } = parseSets(it.sets);
+  const { sets, error } = parseSets(it.sets, skipIncomplete);
   if (error) return error;
   it.workoutId = addWorkout({ date: session.date, exId: it.exId, sets, planId: session.planId }).id;
   save();
@@ -181,7 +181,7 @@ export function setSessionDate(date) {
 }
 
 /** Offene Übungen, in denen schon brauchbare eigene Werte stehen. */
-export const unsavedItems = () => openItems().filter(({ it }) => hasInput(it) && !parseSets(it.sets).error);
+export const unsavedItems = () => openItems().filter(({ it }) => hasInput(it) && !parseSets(it.sets, true).error);
 
 /** Sekunden seit dem Start oder null, wenn für einen anderen Tag nachgetragen wird. */
 export function elapsed(until = Date.now()) {

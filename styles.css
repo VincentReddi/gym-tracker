@@ -115,6 +115,13 @@ input[type="date"]::-webkit-date-and-time-value { text-align: left; }
 .warm-switch[aria-checked='true'] { color: #d49a12; }
 .warm-switch[aria-checked='true'] .warm-track { background: #d49a12; }
 .warm-switch[aria-checked='true'] .warm-track::after { transform: translateX(12px); }
+/* "+ Satz" und "Speichern" bleiben beim Scrollen sichtbar. Vorher rutschten sie
+   mit jedem Satz tiefer unter die Navigation, und der Tipp traf die Leiste. */
+.set-actions { display: flex; gap: 8px; position: sticky; bottom: 0; z-index: 2; padding: 8px 0 10px; background: var(--surface); }
+.set-actions .btn { flex: 1; }
+.set-actions .btn-primary { flex: 2; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.set-actions svg { width: 16px; height: 16px; }
+.set-grid { scroll-margin: 76px 0 150px; }
 .metric-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
 
 .metric-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 1rem; }
@@ -299,6 +306,8 @@ button { -webkit-tap-highlight-color: transparent; }
   header { flex-direction: row; align-items: center; gap: 8px; padding-top: max(0.75rem, env(safe-area-inset-top)); }
   header .tabs { display: none; }
   header h1 { font-size: 18px; }
+
+  .set-actions { bottom: calc(62px + env(safe-area-inset-bottom)); } /* über der Bottom-Nav samt „+“ */
 
   /* Platz für die Bottom-Nav */
   main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
@@ -555,9 +564,9 @@ body {
 .se-chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px 5px 8px; border: none; border-radius: 999px; background: rgba(200, 255, 0, 0.12); color: var(--accent); font-family: 'DM Sans', sans-serif; font-size: 12.5px; cursor: pointer; }
 .se-chip svg { width: 13px; height: 13px; }
 
-.se-ex { padding: 0; margin-bottom: 8px; scroll-margin-top: 76px; overflow: hidden; }
+.se-ex { padding: 0; margin-bottom: 8px; scroll-margin-top: 76px; }
 .se-ex.is-open { border-color: rgba(200, 255, 0, 0.35); }
-.se-ex.is-leaving { height: 0 !important; margin-bottom: 0; opacity: 0; transform: translateX(40px); border-width: 0; transition: height 0.3s ease, margin 0.3s ease, opacity 0.2s ease, transform 0.25s ease; }
+.se-ex.is-leaving { overflow: hidden; height: 0 !important; margin-bottom: 0; opacity: 0; transform: translateX(40px); border-width: 0; transition: height 0.3s ease, margin 0.3s ease, opacity 0.2s ease, transform 0.25s ease; }
 .se-ex-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; background: none; border: none; color: var(--text); font-family: 'DM Sans', sans-serif; text-align: left; cursor: pointer; }
 .is-open .se-ex-head { cursor: default; }
 .se-no { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: var(--surface2); color: var(--text2); }
@@ -568,10 +577,6 @@ body {
 .se-chev { flex-shrink: 0; width: 8px; height: 8px; border-right: 2px solid var(--text2); border-bottom: 2px solid var(--text2); transform: rotate(45deg) translate(-2px, -2px); }
 .is-open .se-chev { display: none; }
 .se-body { padding: 0 16px 14px; }
-.se-actions { display: flex; gap: 8px; margin-top: 8px; }
-.se-actions .btn { flex: 1; }
-.se-actions .btn-primary { flex: 2; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
-.se-actions svg { width: 16px; height: 16px; }
 .se-skip { display: block; margin: 12px auto 0; padding: 4px 8px; }
 .se-all { text-align: center; padding: 1.75rem 1.5rem; }
 .se-all-title { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 700; }
