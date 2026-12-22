@@ -2,7 +2,7 @@
 
 import { state, activeWorkouts, activeExercises, exerciseById, isLegacy } from '../state.js';
 import { save } from '../sync.js';
-import { deDate, toast, escapeHtml, exerciseOptions, workVolume, workMax } from '../utils.js';
+import { deDate, toast, escapeHtml, exerciseOptions, kgText, workVolume, workMax } from '../utils.js';
 
 export function populateFilterSelect() {
   const used = [...new Set(activeWorkouts().map((w) => w.exId))];
@@ -33,13 +33,13 @@ export function renderHistory() {
           legacy ? ' <span class="tag" title="Vor dem Neustart dieser Übung – zählt nicht mehr für Gewichte und Bestleistungen">vor Neustart</span>' : ''
         }</div>
         <div class="log-sets">${w.sets
-          .map((s) => (s.warmup ? `<span class="set-warm">W ${s.kg}kg x ${s.reps}</span>` : s.kg + 'kg x ' + s.reps))
+          .map((s) => (s.warmup ? `<span class="set-warm">W ${kgText(s.kg)}kg x ${s.reps}</span>` : kgText(s.kg) + 'kg x ' + s.reps))
           .join(' | ')}</div>
       </div>
       <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">
         <div style="text-align:right;font-size:12px;color:var(--text2);">
           <div class="log-date">${deDate(w.date)}</div>
-          <div>Vol: ${vol.toLocaleString('de')} kg | Max: ${maxKg} kg</div>
+          <div>Vol: ${vol.toLocaleString('de')} kg | Max: ${kgText(maxKg)} kg</div>
         </div>
         <button class="btn-ghost" data-action="del-workout" data-id="${w.id}" title="Löschen">×</button>
       </div>

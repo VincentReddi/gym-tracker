@@ -2,7 +2,7 @@
 // laufenden Training (session.js) – Anzeige, Prüfung und Vorbelegung.
 
 import { statsWorkouts } from '../state.js';
-import { workSets } from '../utils.js';
+import { kgText, workSets } from '../utils.js';
 
 export const emptySet = () => ({ kg: '', reps: '' });
 export const isFilled = (sets) => sets.some((s) => s.kg !== '' || s.reps !== '');
@@ -40,6 +40,27 @@ export function renderSetForm(el, sets) {
   el.querySelector('.set-rows').innerHTML = setRowsHtml(sets);
 }
 
+/**
+ * Eingabe aus einem Satz-Feld lesen und dabei säubern. Komma und Punkt gelten
+ * beide als Komma; zurück kommt die Zahl als Text mit Punkt ("52,5" -> "52.5").
+ * Deshalb type="text": Zahlenfelder verschlucken das Komma, aus 52,5 wird 525.
+ */
+export function readSetInput(el) {
+  const decimal = el.dataset.setField === 'kg';
+  const clean = (text) => {
+    if (!decimal) return text.replace(/\D/g, '');
+    const [whole, ...rest] = text.replace(/\./g, ',').replace(/[^\d,]/g, '').split(',');
+    return rest.length ? `${whole},${rest.join('')}` : whole;
+  };
+  const value = clean(el.value);
+  if (value !== el.value) {
+    const caret = clean(el.value.slice(0, el.selectionStart)).length;
+    el.value = value;
+    el.setSelectionRange(caret, caret);
+  }
+  return value.replace(',', '.');
+}
+
 /** Eingabezeilen: Satznummer (antippen = Aufwärmsatz), Gewicht, Wiederholungen, Löschen. */
 function setRowsHtml(sets) {
   let n = 0; // Arbeitssätze zählen weiter, Aufwärmsätze heißen "W"
@@ -50,8 +71,8 @@ function setRowsHtml(sets) {
       <button type="button" class="set-num${s.warmup ? ' warm' : ''}" data-action="toggle-warmup" data-index="${i}"
         title="${s.warmup ? 'Aufwärmsatz – zählt nicht mit. Tippen für Arbeitssatz' : 'Tippen, um als Aufwärmsatz zu markieren'}"
         aria-label="${s.warmup ? 'Aufwärmsatz' : 'Satz ' + (n + 1)}">${s.warmup ? 'W' : ++n}</button>
-      <input type="number" inputmode="decimal" min="0" step="0.5" value="${s.kg}" placeholder="kg" aria-label="Gewicht in kg" data-set-index="${i}" data-set-field="kg" />
-      <input type="number" inputmode="numeric" min="0" value="${s.reps}" placeholder="Reps" aria-label="Wiederholungen" data-set-index="${i}" data-set-field="reps" />
+      <input type="text" inputmode="decimal" autocomplete="off" value="${s.kg.replace('.', ',')}" placeholder="kg" aria-label="Gewicht in kg" data-set-index="${i}" data-set-field="kg" />
+      <input type="text" inputmode="numeric" autocomplete="off" value="${s.reps}" placeholder="Reps" aria-label="Wiederholungen" data-set-index="${i}" data-set-field="reps" />
       <button type="button" class="btn-ghost" data-action="del-set" data-index="${i}" aria-label="Satz entfernen">×</button>
     </div>`
     )
@@ -69,7 +90,7 @@ function incompleteSet(raw) {
   let n = 0;
   for (const s of raw) {
     if (!s.warmup) n++;
-    const noKg = s.kg === '';
+    const noKg = !(parseFloat(s.kg) >= 0);
     const noReps = !(parseInt(s.reps) > 0);
     if (noKg === noReps) continue; // vollständig oder ganz leer
     const name = s.warmup ? 'Aufwärmsatz' : `Satz ${n}`;
@@ -117,10 +138,9 @@ export const toInput = (sets) => sets.map((s) => ({ kg: String(s.kg), reps: Stri
 export function setsText(w) {
   const sets = workSets(w);
   if (!sets.length) return '';
-  const kg = (v) => v.toLocaleString('de');
   if (sets.every((s) => s.kg === sets[0].kg)) {
     const reps = sets.map((s) => s.reps).join(', ');
-    return sets[0].kg ? `${kg(sets[0].kg)} kg × ${reps}` : `${reps} Wdh.`;
+    return sets[0].kg ? `${kgText(sets[0].kg)} kg × ${reps}` : `${reps} Wdh.`;
   }
-  return sets.map((s) => `${kg(s.kg)} × ${s.reps}`).join(', ') + ' kg';
+  return sets.map((s) => `${kgText(s.kg)} × ${s.reps}`).join(', ') + ' kg';
 }

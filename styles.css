@@ -76,8 +76,6 @@ main { max-width: 860px; margin: 0 auto; padding: 2rem; }
 label { font-size: 12px; font-weight: 500; color: var(--text2); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
 input, select { width: 100%; padding: 9px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border2); background: var(--surface2); color: var(--text); font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; transition: border-color 0.15s; }
 input:focus, select:focus { border-color: var(--accent); }
-input[type="number"] { -moz-appearance: textfield; }
-input[type="number"]::-webkit-outer-spin-button, input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
 select { max-width: 100%; min-width: 0; } /* lange Übungsnamen sprengen sonst die Seite */
 select option, select optgroup { background: var(--surface2); }
 /* iOS gibt Datumsfeldern sonst eine eigene Breite vor und ignoriert unsere:

@@ -2,7 +2,7 @@
 // Neu gestartete Übungen (Einstellungen) zählen erst ab ihrem Neustart.
 
 import { state, activeWorkouts, activeExercises, statsWorkouts } from '../state.js';
-import { deDate, exerciseOptions, workVolume, workMax } from '../utils.js';
+import { deDate, exerciseOptions, kgText, workVolume, workMax } from '../utils.js';
 import { chartOptions, showChartOrHint, restartHint } from './dashboard.js';
 
 let chartInstance = null;
@@ -82,8 +82,8 @@ export function renderChart() {
   // auf 0,01 runden: 21.25 - 20.1 ergäbe sonst 1.1499999999999986
   const diff = values.length > 1 ? Math.round((values[values.length - 1] - values[0]) * 100) / 100 : 0;
   metricsEl.innerHTML = `
-    <div class="metric-card"><div class="metric-label">Bestleistung</div><div class="metric-val">${max} kg</div></div>
-    <div class="metric-card"><div class="metric-label">Durchschnitt</div><div class="metric-val">${avg} kg</div></div>
-    <div class="metric-card"><div class="metric-label">Fortschritt</div><div class="metric-val ${diff >= 0 ? 'stat-positive' : 'stat-negative'}">${diff >= 0 ? '+' : ''}${diff} kg</div></div>
+    <div class="metric-card"><div class="metric-label">Bestleistung</div><div class="metric-val">${kgText(max)} kg</div></div>
+    <div class="metric-card"><div class="metric-label">Durchschnitt</div><div class="metric-val">${kgText(avg)} kg</div></div>
+    <div class="metric-card"><div class="metric-label">Fortschritt</div><div class="metric-val ${diff >= 0 ? 'stat-positive' : 'stat-negative'}">${diff >= 0 ? '+' : ''}${kgText(diff)} kg</div></div>
   `;
 }

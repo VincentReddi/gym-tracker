@@ -18,7 +18,7 @@ import {
   finishSession,
 } from '../session.js';
 import { plansHtml } from './plans.js';
-import { emptySet, renderSetForm, showLastSet, switchWarmup, lastWorkoutOf, setsText } from './sets.js';
+import { emptySet, readSetInput, renderSetForm, showLastSet, switchWarmup, lastWorkoutOf, setsText } from './sets.js';
 import { localDS, deDate, escapeHtml, exerciseOptions, toast } from '../utils.js';
 
 const $ = (id) => document.getElementById(id);
@@ -221,7 +221,7 @@ function onSessionInput(e) {
   const t = e.target;
   const card = t.closest('[data-item]');
   if (!card || !t.dataset.setField) return;
-  changeSets(Number(card.dataset.item), (sets) => (sets[Number(t.dataset.setIndex)][t.dataset.setField] = t.value));
+  changeSets(Number(card.dataset.item), (sets) => (sets[Number(t.dataset.setIndex)][t.dataset.setField] = readSetInput(t)));
 }
 
 function onSessionChange(e) {

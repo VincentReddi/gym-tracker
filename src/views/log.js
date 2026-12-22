@@ -4,7 +4,7 @@ import { state, activeExercises, activeWorkouts, isLegacy, exerciseById, addWork
 import { save } from '../sync.js';
 import { readDraft, writeDraft, clearDraft } from '../draft.js';
 import { emptySet, isFilled, renderSetForm, showLastSet, switchWarmup, parseSets, lastWorkoutOf, toInput } from './sets.js';
-import { localDS, deDate, toast, exerciseOptions, workSets, workVolume } from '../utils.js';
+import { localDS, deDate, toast, exerciseOptions, kgText, workSets, workVolume } from '../utils.js';
 
 // Kalendertag, an dem das Datumsfeld zuletzt auf "heute" gesetzt wurde.
 let filledOn = null;
@@ -257,6 +257,6 @@ export function renderTodaySummary() {
       warmups ? `<div class="metric-sub">+ ${warmups} Aufwärm${warmups === 1 ? 'satz' : 'sätze'}</div>` : ''
     }</div>
     <div class="metric-card"><div class="metric-label">Volumen (kg)</div><div class="metric-val">${totalVol.toLocaleString('de')}</div></div>
-    <div class="metric-card"><div class="metric-label">Max. Gewicht</div><div class="metric-val">${maxWeight} kg</div></div>
+    <div class="metric-card"><div class="metric-label">Max. Gewicht</div><div class="metric-val">${kgText(maxWeight)} kg</div></div>
   `;
 }

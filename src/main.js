@@ -15,6 +15,7 @@ import {
   initExercises,
 } from './views/exercises.js';
 import { initMuscleEditor } from './views/muscleeditor.js';
+import { readSetInput } from './views/sets.js';
 import {
   setTodayDate,
   populateLogSelect,
@@ -223,7 +224,7 @@ function wireEvents() {
   setsC.addEventListener('input', (e) => {
     const t = e.target;
     if (t.dataset.setField !== undefined && t.dataset.setIndex !== undefined) {
-      onSetInput(parseInt(t.dataset.setIndex), t.dataset.setField, t.value);
+      onSetInput(parseInt(t.dataset.setIndex), t.dataset.setField, readSetInput(t));
     }
   });
   setsC.addEventListener('click', (e) => {

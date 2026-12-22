@@ -62,6 +62,9 @@ export function toast(msg) {
 // Aufwärmsätze werden gespeichert und angezeigt, zählen aber nirgends mit:
 // nicht für Volumen, Max-Gewicht, Bestleistungen, Muskel-Karte oder Coach.
 
+/** Gewicht zum Anzeigen, mit deutschem Komma: 52.5 -> "52,5". */
+export const kgText = (v) => Number(v).toLocaleString('de');
+
 /** Arbeitssätze eines Eintrags (ohne Aufwärmsätze). */
 export function workSets(w) {
   return (w.sets || []).filter((s) => !s.warmup);

@@ -1,7 +1,7 @@
 // Dashboard: Heatmap, Monatskennzahlen, Fortschritts-Chart, letzte Sessions.
 
 import { state, activeWorkouts, activeExercises, exerciseById, statsWorkouts, isLegacy, restartOf } from '../state.js';
-import { localDS, deDate, escapeHtml, exerciseOptions, workVolume, workMax } from '../utils.js';
+import { localDS, deDate, escapeHtml, exerciseOptions, kgText, workVolume, workMax } from '../utils.js';
 
 let dashChartInstance = null;
 
@@ -99,7 +99,7 @@ export function renderHeatmap() {
                   const ex = exerciseById(w.exId);
                   const name = ex ? escapeHtml(ex.name) : '?';
                   if (isLegacy(w)) return `${name} <span style="opacity:0.6;">· vor Neustart</span>`;
-                  return `${name} - ${workMax(w)} kg`;
+                  return `${name} - ${kgText(workMax(w))} kg`;
                 });
               tipHtml = `<strong>${c.label}</strong>${lines.join('<br>')}`;
             }
@@ -249,7 +249,7 @@ function renderLastSessions() {
       </div>
       <div class="ls-right">
         <div class="ls-date">${agoStr}</div>
-        <div class="ls-max">${maxKg} kg</div>
+        <div class="ls-max">${kgText(maxKg)} kg</div>
         <div class="ls-maxlabel">Max</div>
       </div>
     </div>`;
@@ -301,8 +301,8 @@ function setLines(w) {
   return w.sets
     .map((s) =>
       s.warmup
-        ? `<span class="set-warm"><span style="margin-right:6px;">W</span>${s.kg} kg × ${s.reps} Reps</span>`
-        : `<span style="color:var(--text3);margin-right:6px;">S${++n}</span>${s.kg} kg × ${s.reps} Reps`
+        ? `<span class="set-warm"><span style="margin-right:6px;">W</span>${kgText(s.kg)} kg × ${s.reps} Reps</span>`
+        : `<span style="color:var(--text3);margin-right:6px;">S${++n}</span>${kgText(s.kg)} kg × ${s.reps} Reps`
     )
     .join('<br>');
 }
