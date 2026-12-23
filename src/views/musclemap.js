@@ -7,7 +7,7 @@
 
 import { state, activeWorkouts, exerciseById } from '../state.js';
 import { BODY } from '../bodypaths.js';
-import { MUSCLES, ZONES, HELPER_ZONE, HELPER_MUSCLES, zoneForMuscle, muscleVolume, lastTrained } from '../muscles.js';
+import { MUSCLES, ZONES, HELPER_MUSCLES, zoneFor, muscleVolume, lastTrained } from '../muscles.js';
 import { localDS, escapeHtml } from '../utils.js';
 
 const NEGLECTED_AFTER = 10; // Tage ohne Training, ab denen ein Muskel auffällt
@@ -40,16 +40,14 @@ export function setBodyModel(model) {
 
 /** Legende: eine Farbe pro Zone, mit Satzbereich. */
 export function legendHtml() {
-  return (
-    ZONES.filter((z) => z.key !== 'none')
-      .map(
-        (z) =>
-          `<span class="mm-chip"><i style="background:${z.color}"></i>${z.range}${
-            z.key === 'optimal' ? ' <b>Zielbereich</b>' : ''
-          }</span>`
-      )
-      .join('') + `<span class="mm-chip"><i style="background:${HELPER_ZONE.color}"></i>${HELPER_ZONE.range}</span>`
-  );
+  return ZONES.filter((z) => z.key !== 'none')
+    .map(
+      (z) =>
+        `<span class="mm-chip"><i style="background:${z.color}"></i>${z.range}${
+          z.key === 'optimal' ? ' <b>Zielbereich</b>' : ''
+        }</span>`
+    )
+    .join('');
 }
 
 /**
@@ -99,21 +97,21 @@ function infoHtml(vol, days) {
   if (!sets) {
     return `<b>${label}</b> · in diesem Zeitraum nicht trainiert <span class="mm-dim">(Richtwert: 10–20 Sätze pro Woche)</span>`;
   }
-  const zone = zoneForMuscle(vol.perWeek[selected], selected);
+  const zone = zoneFor(vol.perWeek[selected]);
   const verdict = {
     low: 'wenig für Muskelaufbau – zum Erhalten reicht oft schon wenig, für Aufbau sind 10–20 Sätze pro Woche üblich',
     mid: 'solider Reiz – für Einsteiger oft schon genug, für weiteren Aufbau sind 10–20 Sätze pro Woche üblich',
     optimal: 'im Zielbereich für Muskelaufbau (10–20 Sätze pro Woche)',
     high: 'hohes Volumen – über 20 bringt meist nur noch wenig zusätzlich, achte auf Erholung',
-    helper:
-      'Hilfsmuskel – arbeitet meist nebenbei mit und ist selten ein eigenes Ziel. Für gezielten Aufbau gilt der allgemeine Richtwert von 10–20 Sätzen pro Woche.',
   }[zone.key];
-  // Großer Muskel, aber nur über andere Übungen trainiert: Farbe bleibt ehrlich,
-  // der Hinweis erklärt, woher die Sätze kommen.
-  const onlyIndirect =
-    !HELPER_MUSCLES.includes(selected) && !(vol.direct[selected] > 0)
-      ? '<div class="mm-verdict" style="padding-left:16px;">nur über andere Übungen mittrainiert (zählt halb)</div>'
-      : '';
+  // Die Farbe bleibt für alle gleich; der Hinweis ordnet wenige Sätze ein.
+  const note =
+    HELPER_MUSCLES.includes(selected) && vol.perWeek[selected] < 10
+      ? 'Hilfsmuskel: arbeitet meist nebenbei mit und ist selten ein eigenes Ziel'
+      : !(vol.direct[selected] > 0)
+        ? 'nur über andere Übungen mittrainiert (zählt halb)'
+        : '';
+  const noteHtml = note ? `<div class="mm-verdict" style="padding-left:16px;">${note}</div>` : '';
   const per = vol.byExercise[selected] || {};
   const list = Object.entries(per)
     .sort((a, b) => b[1] - a[1])
@@ -121,7 +119,7 @@ function infoHtml(vol, days) {
     .join(' · ');
   const perWeek = days > 7 ? ` <span class="mm-dim">(≈ ${fmt(vol.perWeek[selected])} pro Woche)</span>` : '';
   return `<b>${label}</b> · ${fmt(sets)} Sätze${perWeek}
-    <div class="mm-verdict"><i style="background:${zone.color}"></i>${verdict}</div>${onlyIndirect}
+    <div class="mm-verdict"><i style="background:${zone.color}"></i>${verdict}</div>${noteHtml}
     <div class="mm-exlist">${list}</div>`;
 }
 
@@ -158,7 +156,7 @@ export function renderMuscleMap() {
   const vol = muscleVolume(activeWorkouts(), exerciseById, days, today);
   const model = getBodyModel();
 
-  const fill = (m) => (vol.perWeek[m] > 0 ? zoneForMuscle(vol.perWeek[m], m).color : null);
+  const fill = (m) => (vol.perWeek[m] > 0 ? zoneFor(vol.perWeek[m]).color : null);
   wrap.innerHTML = bodyFigure(model, 'front', fill, selected) + bodyFigure(model, 'back', fill, selected);
   const legend = document.getElementById('muscle-legend');
   if (legend && !legend.dataset.ready) {

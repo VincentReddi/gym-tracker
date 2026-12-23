@@ -122,14 +122,11 @@ export function cleanSelection(sel, source) {
 // Kleine Muskeln (Unterarme, Nacken, Waden, Bauch ...): Einen eigenen, belegten
 // Wochenwert gibt es für sie nicht – die Empfehlungen oben sind über Muskeln
 // gemittelt, gemessen vor allem an Oberschenkeln, Brust, Bizeps und Trizeps.
-// Statt einen Wert zu erfinden, gilt für alle Muskeln dieselbe Skala – mit
-// einer Ausnahme für drei typische HILFSMUSKELN, die meist nur nebenbei
-// mitarbeiten und selten ein eigenes Ziel sind: Unterarme, oberer Trapez,
-// vordere Schulter. Sie erscheinen unter 10 Sätzen ruhig in Oliv statt in
-// Warnfarben, ab 10 normal grün. Die Regel hängt bewusst NICHT daran, ob
-// direkt trainiert wurde – sonst würde ein zusätzlicher direkter Satz die
-// Anzeige verschlechtern (oliv -> gelb), und große Muskeln wie die
-// Oberschenkel hinten würden bei reinem Mittraining fälschlich "kein Mangel".
+// Statt einen Wert zu erfinden, gilt für alle Muskeln dieselbe Skala und
+// dieselben Farben. Drei typische HILFSMUSKELN arbeiten meist nur nebenbei mit
+// und sind selten ein eigenes Ziel: Unterarme, oberer Trapez, vordere Schulter.
+// Bei ihnen steht das unter 10 Sätzen als Hinweis dabei. Eine eigene Farbe
+// (Oliv) gab es bis Dez. 2026 – sie wurde für den Zielbereich gehalten.
 //
 // Was es für einzelne kleine Muskeln gibt (Stand Dez. 2026):
 // - Waden: Kassiano et al. 2024 (Int J Sports Med): 12 Sätze/Woche brachten am
@@ -159,18 +156,6 @@ export const ZONES = [
 
 /** Typische Hilfsmuskeln – siehe Kommentar oben. */
 export const HELPER_MUSCLES = ['forearms', 'traps', 'frontDelts'];
-
-/**
- * Ruhige Darstellung für Hilfsmuskeln unter 10 Sätzen – dasselbe gedämpfte
- * Oliv wie "mittrainiert" im Muskel-Editor.
- */
-export const HELPER_ZONE = { key: 'helper', label: 'Hilfsmuskel', range: 'Hilfsmuskel unter 10', color: '#5f7a0a' };
-
-/** Zone eines Muskels (`key`) bei `perWeek` Sätzen pro Woche. Immer monoton: mehr Sätze -> nie schlechter. */
-export function zoneForMuscle(perWeek, key) {
-  if (HELPER_MUSCLES.includes(key) && perWeek > 0 && perWeek < 10) return HELPER_ZONE;
-  return zoneFor(perWeek);
-}
 
 /** Zone für einen Wert in Sätzen pro Woche. */
 export function zoneFor(perWeek) {
